@@ -139,7 +139,7 @@ async function gmLoad(force){
       const old=S.gm?JSON.stringify(S.gm.rows.map(x=>[x.id,x.lvl_text,x.cos,gmLv(x.xp).n])):'';
       const g=gmIndex(r.data||[]);S.gm=g;if(window.cmpRefreshPet)cmpRefreshPet();
       try{localStorage.setItem('dw:gm:'+S.me.id,JSON.stringify({rows:g.rows}))}catch(e){}
-      gmLevelUp();setTimeout(()=>{try{window.gmWelcomeLegend&&gmWelcomeLegend()}catch(e){}},900);setTimeout(gmPopups,1800);
+      gmLevelUp();setTimeout(()=>{try{window.gmWelcomeLegend&&gmWelcomeLegend()}catch(e){}},900);
       if(old&&old!==JSON.stringify(g.rows.map(x=>[x.id,x.lvl_text,x.cos,gmLv(x.xp).n]))&&window.qcRerender)qcRerender();
     }catch(e){}finally{S.gmP=null}
     return S.gm})();
@@ -506,7 +506,6 @@ const GM_PCOS=[
  {sp:'dragon',bk:'b_bat',ha:'h_crown',gl:'g_sun',mo:'m_g'}];
 const GM_PTAG={fox:'хитрый и шустрый',bear:'добряк и силач',bunny:'ловкая и быстрая',dragon:'огнедышащий, но добрый',potato:'простая картошка с глазами, зато своя',leopard:'единственный в своём роде',unicorn:'приручить его смогли только супервайзеры; любит кофе, наушники и музыку'};
 // Праздничное вступление завершено; предметы и полученные награды остаются в коллекции.
-function gmPopups(){if(window.arenaIntro)arenaIntro()}
 // приветственное окно ивента: у всех при первом заходе после обновления (новички видят его сразу после обучения)
 function gmParadePopup(tries=0){
   const me=gmMe();if(!me||!S.me||typeof petCfg!=='function'||S.gmPetShown)return;
