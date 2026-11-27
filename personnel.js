@@ -31,7 +31,7 @@ async function persMaybe(){
 async function persMyView(){
  const [r,n,o]=await Promise.all([sb.from('personnel_private').select('*').eq('user_id',S.me.id).maybeSingle(),sb.from('personnel_notes').select('*').eq('user_id',S.me.id).eq('audience','employee').order('created_at',{ascending:false}),sb.from('personnel_skill_origin').select('skill,source,added_at').eq('user_id',S.me.id)]);
  if(r.error){app.innerHTML=head('Моя анкета')+`<div class="card pad">Не удалось загрузить анкету: ${esc(r.error.message)}</div>`;return}
- app.innerHTML=head('Моя анкета','Информация для руководителей')+`<div class="card pad">${persForm(r.data||{})}</div><div class="card pad col"><b>Кто добавил навыки</b>${persOrigins(r.data?.skills,o.data,o.error)}</div><div class="card pad col"><b>Заметки для меня</b>${(n.data||[]).map(x=>`<div class="pers-note">${esc(x.body)}</div>`).join('')||'<span class="muted">Заметок пока нет</span>'}</div>`;
+ app.innerHTML=head('Моя анкета','Информация для руководителей')+`<button class="btn ghost" type="button" onclick="go('game')">← Мой профиль</button><div class="card pad">${persForm(r.data||{})}</div><div class="card pad col"><b>Кто добавил навыки</b>${persOrigins(r.data?.skills,o.data,o.error)}</div><div class="card pad col"><b>Заметки для меня</b>${(n.data||[]).map(x=>`<div class="pers-note">${esc(x.body)}</div>`).join('')||'<span class="muted">Заметок пока нет</span>'}</div>`;
  app.querySelector('.pers-save').onclick=async()=>{if(await persSave(app)){toast('Анкета сохранена',2000);persMyView()}};
 }
 async function persTeamView(){

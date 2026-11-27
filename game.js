@@ -257,6 +257,7 @@ async function gameView(){
   await gmLoad(true);gmSync(30000);
   const me=gmMe();
   let h=head('Мой профиль','Фото, уровень, достижения и автомат');
+  h+=`<button class="btn ghost" type="button" onclick="go('personnel')">🪪 Моя анкета и навыки</button>`;
   if(!me){
     h+=`<div class="card pad col"><b>Раздел почти готов 🙂</b><div class="muted">${S.gmErr&&!/does not exist|function|schema/i.test(S.gmErr)?esc(S.gmErr):'В базе ещё не включены уровни и достижения. Админ должен один раз запустить обновление базы, и всё заработает.'}</div></div>`;
     app.innerHTML=h;return;

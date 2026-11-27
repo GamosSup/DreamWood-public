@@ -232,8 +232,8 @@ function paintBadges(){
   const c=k=>(S.nl||[]).filter(x=>x.k===k).length,B={};
   ['req','fix','inc','wo','news','afisha','staff','rot','dg','shift','set','feedback','newbie','thanks'].forEach(k=>B[k]=c(k));
   B.contacts=0;B.kb=S.kbNew||0;B.sch=S.schNew||0;
-  B.msg=S.msgN||0;B.ap=B.req+B.fix+B.inc+B.wo+B.msg;B.park=B.news+B.afisha;B.team=isAdmin()?B.staff:0;B.today=0;B.grid=0;
-  B.more=B.shift+B.park+B.kb+B.team+B.set+B.feedback+B.newbie+B.thanks;
+  B.msg=S.msgN||0;B.ap=B.req+B.fix+B.inc+B.wo+B.msg;B.park=B.news+B.afisha;B.team=(isAdmin()?B.staff:0)+B.thanks;B.today=0;B.grid=0;
+  B.more=B.shift+B.park+B.kb+B.team+B.set+B.feedback+B.newbie;
   S.badges=B;
   nav.querySelectorAll('button[data-tab]').forEach(btn=>{let i=btn.querySelector('i');const n=B[btn.dataset.tab]||0;
     if(!i){i=document.createElement('i');i.hidden=true;btn.appendChild(i)}

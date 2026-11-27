@@ -137,6 +137,7 @@ async function thanksView(){
   const me=S.me.id,wk=Date.now()-7*864e5;
   const r=await sb.from('thanks').select('*').order('created_at',{ascending:false}).limit(150);
   let h=head('💛 Благодарности','Тёплые слова от коллег · стена и «Молодцы недели»');
+  h+=`<button class="btn ghost" type="button" onclick="go('contacts')">← Команда</button>`;
   if(r.error)return app.innerHTML=h+needMig;
   const rows=r.data||[],week=rows.filter(x=>new Date(x.created_at)>=wk),cnt={};
   week.forEach(x=>cnt[x.to_user]=(cnt[x.to_user]||0)+1);
