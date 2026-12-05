@@ -94,7 +94,7 @@ async function todayView(){
   $('#td_alert')?.addEventListener('click',alertSheet);$('#td_brief')?.addEventListener('click',()=>briefSheet());window.briefMount&&briefMount();window.pushBanner&&pushBanner();
   app.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>go(c.dataset.go));
   $('#td_fix').onclick=()=>{go('fix');setTimeout(()=>{if(window.fixForm)fixForm()},350)};
-  if(window.dqFill)dqFill();
+  if(window.dwLagunaToday)dwLagunaToday();if(window.dqFill)dqFill();
   $('#td_rest')?.addEventListener('click',async e=>{e.target.disabled=true;const r=await sb.rpc('day_status_set',{p_status:'rest'});if(r.error){e.target.disabled=false;return alert('Не удалось подтвердить: '+r.error.message)}if(window.dqInvalidate)dqInvalidate();todayView()});
   $('#td_conflict_work')?.addEventListener('click',async e=>{e.target.disabled=true;const r=await sb.rpc('day_status_set',{p_status:'work'});if(r.error){e.target.disabled=false;return alert('Не удалось подтвердить: '+r.error.message)}if(window.dqInvalidate)dqInvalidate();todayView()});
   $('#td_ckx')&&($('#td_ckx').onclick=async e=>{if(!confirm('Отменить отметку «Я на смене»?'))return;e.target.disabled=true;const r=await sb.rpc('checkin_cancel',{p_user:null});if(r.error){e.target.disabled=false;return alert(r.error.message)}if(window.dqInvalidate)dqInvalidate();refreshUnread();todayView()});

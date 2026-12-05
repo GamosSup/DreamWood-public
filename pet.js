@@ -163,6 +163,11 @@ const PET_GEAR={
  c_tee:`<path d="M140 372Q184 392 232 372L246 470Q188 494 128 470Z" fill="#62C4D8" stroke="#2B5E73" stroke-width="3.4" stroke-linejoin="round"/><text x="188" y="428" text-anchor="middle" font-family="Manrope,Arial,sans-serif" font-weight="800" font-size="18" fill="#fff">ДРИМ</text><text x="188" y="450" text-anchor="middle" font-family="Manrope,Arial,sans-serif" font-weight="800" font-size="18" fill="#fff">ВУД</text>`,
  c_star:petStar(170,410,1.9,'#FFD54A'),c_heart:petHrt(172,414,2.3,'#FF3D84')
 };
+// Подарок события «Солнечная лагуна». Только гардероб, не меняет пул автомата.
+PET_HA.push(['h_laguna_visor','Шлем стеклянного пилота','gx:h_laguna_visor']);
+PET_CH.push(['c_laguna_suit','Скафандр из жидкого стекла','gx:c_laguna_suit']);
+PET_GEAR.h_laguna_visor=`<ellipse cx="180" cy="228" rx="76" ry="68" fill="#a5e9f1" fill-opacity=".26" stroke="#28697a" stroke-width="4"/><ellipse cx="180" cy="228" rx="69" ry="61" fill="none" stroke="#f4ffff" stroke-width="3"/><path d="M124 213Q136 178 172 173M224 187l8 7" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="114" y="278" width="132" height="14" rx="7" fill="#77c9d6" stroke="#28697a" stroke-width="3"/><circle cx="226" cy="285" r="4" fill="#ffd47e"/><circle cx="140" cy="285" r="4" fill="#f3a5a4"/>`;
+PET_GEAR.c_laguna_suit=`<path d="M139 365Q184 385 229 365L248 454Q184 489 120 454Z" fill="#a6e2de" fill-opacity=".88" stroke="#28697a" stroke-width="4"/><path d="M145 381Q184 396 223 381L238 445Q184 470 130 445Z" fill="#bce9fa" fill-opacity=".61" stroke="#f6fffe" stroke-width="3"/><path d="M148 392l-6 28m58 27 26-12" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><rect x="161" y="406" width="46" height="24" rx="8" fill="#f6fffe" stroke="#28697a" stroke-width="2"/><circle cx="172" cy="418" r="4" fill="#ef9aa2"/><circle cx="184" cy="418" r="4" fill="#edbe60"/><circle cx="196" cy="418" r="4" fill="#54b5af"/>`;
 function petGear(c,face){ // face: {eyesY}
   let top='',hat='';
   const id=c.ha&&PET_GEAR[c.ha],g=c.gl;

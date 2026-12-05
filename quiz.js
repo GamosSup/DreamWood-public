@@ -1,0 +1,157 @@
+(() => {
+  const title='Тест на знание парка и курорта', reviewTitle='Проверка тестов';
+  let meta={}, timer=0, generation=0, activeChoice=null, interrupted=null, busy=false;
+  const html=s=>esc(s);
+  const own=()=>S.me?.status==='approved';
+  const by=id=>app.querySelector('#'+id);
+  const note=(id,s)=>{const x=by(id);if(x)x.textContent=s};
+  const btn=(id,label,style='btn')=>'<button class="'+style+'" id="'+id+'" type="button">'+label+'</button>';
+  const apply=m=>{
+    meta=m||{};
+    if(window.dwLagunaApply)dwLagunaApply(meta);
+    for(const [tab,display] of [['quiz',meta.visible&&meta.can_take],['quiz_review',meta.can_review]]) {
+      for(const b of nav.querySelectorAll('[data-tab="'+tab+'"]'))b.hidden=!display;
+    }
+  };
+  window.dwQuizVisible=()=>!!(meta.visible&&meta.can_take);
+  window.dwQuizReviewer=()=>!!meta.can_review;
+  window.dwQuizSync=async()=>{
+    if(!own())return;
+    const uid=S.me.id,before=[dwQuizVisible(),dwQuizReviewer()].join();
+    const r=await sb.rpc('dw_quiz_meta');
+    if(r.error||S.me?.id!==uid)return;
+    apply(r.data);
+    if(before!==[dwQuizVisible(),dwQuizReviewer()].join()&&S.tab==='more')moreView();
+  };
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)dwQuizSync()});
+  window.addEventListener('offline',()=>{if(S.tab==='quiz'&&activeChoice)interrupted=activeChoice});
+  setInterval(()=>{if(!document.hidden)dwQuizSync()},30000);
+  const page=(heading,body)=>{app.innerHTML=head(heading)+'<div class="col" style="max-width:760px;margin:0 auto">'+body+'</div>'};
+  const frame=(body)=>'<div class="card pad col">'+body+'</div>';
+  const err='<div id="qt-msg" role="status"></div>';
+  const bind=(id,fn)=>{const b=by(id);if(b)b.onclick=fn};
+  const upcoming='Доступ к прохождению откроется в течение дня. Подробности будут на вечернем брифинге.';
+  const clock=t=>new Date(t).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+  const dataFor=(action,question=null,option=null,written=null)=>({p_action:action,p_question:question,p_option:option,p_written:written});
+
+  async function step(action='read',question=null,option=null,written=null) {
+    if(busy||S.tab!=='quiz')return;
+    const token=generation;
+    let r;
+    busy=true;
+    try{r=await sb.rpc('dw_quiz_step',dataFor(action,question,option,written));}catch(_){r={error:true};}
+    finally{busy=false}
+    if(token!==generation||S.tab!=='quiz')return;
+    if(r.error||!r.data) {
+      if((action==='answer'||action==='skip')&&question)interrupted=question;
+      if(by('qt-msg'))note('qt-msg','Не удалось подтвердить ответ. Проверьте связь и нажмите «Восстановить».');
+      else page(title,frame('<p>Нет связи с тестом.</p>'+btn('qt-refresh','Повторить')));
+      if(by('qt-restore'))by('qt-restore').hidden=false;
+      bind('qt-restore',()=>step('read'));bind('qt-refresh',()=>step('read'));
+      return;
+    }
+    const v=r.data;
+    if(question&&v.position!==question&&interrupted===question)interrupted=null;
+    renderEmployee(v);
+  }
+
+  function renderEmployee(v) {
+    clearInterval(timer);activeChoice=null;apply(v.meta);
+    const st=v.state;
+    if(st==='submitted'){page(title,frame('<b>Тест отправлен</b><p>Ответы приняты. Итоги объявит руководитель.</p>'));return;}
+    if(st==='locked'){
+      page(title,frame('<b>40 вопросов</b><p>'+html(meta.started?'Приём ответов завершён.':upcoming)+'</p>'+btn('qt-refresh','Проверить статус','btn ghost')+err));
+      bind('qt-refresh',()=>step());return;
+    }
+    if(st==='ready'||st==='between'){
+      page(title,frame('<b>'+(st==='ready'?'Готовы начать?':'Вопрос '+v.position+' из 40')+'</b><p>'+
+        (st==='ready'?'30 вопросов по 20 секунд, затем 10 письменных без таймера. После подтверждения изменить ответ нельзя.':'Таймер начнётся, когда вы откроете следующий вопрос.')+
+        '</p>'+btn('qt-start',st==='ready'?'Начать':'Открыть вопрос')+err));
+      bind('qt-start',()=>step('start'));return;
+    }
+    if(st==='choice'||st==='expired'){
+      const q=v.question, position=q.id;
+      activeChoice=position;
+      const body='<div class="prow"><b>Вопрос '+position+' из 40</b><span id="qt-clock" class="pill" aria-label="Осталось времени"></span></div>'+
+        '<progress style="width:100%" value="'+position+'" max="40"></progress><h2>'+html(q.prompt)+'</h2>'+
+        q.options.map((o,i)=>'<label class="card pad prow"><input name="quiz-choice" type="radio" value="'+i+'" '+(st==='expired'?'disabled':'')+'><span>'+html(o)+'</span></label>').join('')+
+        (st==='expired'?(v.can_retry&&interrupted===position?btn('qt-retry','Ответить ещё раз'):'')+btn('qt-skip','Перейти дальше','btn ghost'):
+        btn('qt-confirm','Подтвердить ответ')+'<button type="button" class="btn ghost" id="qt-restore" hidden>Восстановить</button>')+err;
+      page(title,frame('<div class="lag-quiz-choice">'+body+'</div>'));
+      bind('qt-restore',()=>step('read'));bind('qt-retry',()=>step('retry',position));bind('qt-skip',()=>step('skip',position));
+      bind('qt-confirm',()=>{const chosen=app.querySelector('input[name="quiz-choice"]:checked');if(!chosen)return note('qt-msg','Выберите вариант ответа.');step('answer',position,Number(chosen.value));});
+      if(st==='expired'){note('qt-clock','Время вышло');return;}
+      const start=performance.now(), duration=Date.parse(v.due_at)-Date.parse(v.server_now);
+      const tick=()=>{
+        if(S.tab!=='quiz'||!by('qt-clock')){clearInterval(timer);return;}
+        const remain=Math.max(0,Math.ceil((duration-performance.now()+start)/1000));
+        note('qt-clock','00:'+String(remain).padStart(2,'0'));
+        if(!remain){clearInterval(timer);if(by('qt-confirm'))by('qt-confirm').disabled=true;
+          if(!busy)step(interrupted===position?'read':'skip',position);
+          else note('qt-msg','Проверяем, был ли ответ сохранён…');}
+      };
+      timer=setInterval(tick,180);tick();return;
+    }
+    if(st==='written'){
+      page(title,frame('<b>31–40. Письменные ответы · без таймера</b>'+v.questions.map((q,i)=>
+        '<label class="col"><b>'+q.id+'. '+html(q.prompt)+'</b><textarea rows="3" maxlength="2000" data-qt-written>'+html(v.answers?.[i]||'')+'</textarea></label>').join('')+
+        btn('qt-draft','Сохранить черновик','btn ghost')+btn('qt-submit','Отправить тест')+err));
+      const fields=[...app.querySelectorAll('[data-qt-written]')];
+      const collect=()=>fields.map(x=>x.value.trim());
+      bind('qt-draft',()=>step('draft',null,null,collect()));
+      bind('qt-submit',()=>{const arr=collect(),i=arr.findIndex(x=>!x);
+        if(i>=0){fields[i].focus();return note('qt-msg','Заполните все письменные ответы. Первый пропуск — №'+(31+i)+'.');}
+        if(confirm('Отправить тест? Изменить ответы после отправки нельзя.'))step('submit',null,null,arr);
+      });
+    }
+  }
+
+  VIEWS.quiz=async()=>{generation++;clearInterval(timer);page(title,frame('<p>Загружаю тест…</p>'+err));await step();};
+  VIEWS.quiz_review=async()=> {
+    const uid=S.me?.id, current=()=>S.tab==='quiz_review'&&S.me?.id===uid;
+    const status=await sb.rpc('dw_quiz_meta');if(!current())return;
+    apply(status.data);
+    if(status.error||!meta.can_review){page(reviewTitle,frame('Раздел доступен только руководителям.'));return;}
+    const r=await sb.rpc('dw_quiz_reviews');if(!current())return;
+    const rows=r.data||[];
+    page(reviewTitle,frame('<b>Работы сотрудников</b><p>'+(meta.started?(meta.open?'Приём до '+html(clock(meta.closes_at))+' по Москве.':'Приём завершён.'):'Прохождение ещё не открыто.')+'</p>'+
+      (meta.can_open?btn('qt-open','Открыть прохождение'):'')+err)+frame((r.error?'Не удалось загрузить список.':rows.length?rows.map((row,i)=>
+        '<button type="button" class="btn ghost" data-qt-review="'+i+'">'+html(row.name||'Сотрудник')+' · '+(row.reviewed_at?'Проверено '+row.score+'/40':'На проверке')+'</button>').join(''):'Отправленных работ пока нет.')));
+    bind('qt-open',async()=>{
+      if(!confirm('Сотрудники смогут начать тест сразу. Открыть прохождение?'))return;
+      by('qt-open').disabled=true;
+      const x=await sb.rpc('dw_quiz_open');if(!current())return;
+      if(x.error){by('qt-open').disabled=false;note('qt-msg','Не удалось открыть тест.');}
+      else go('quiz_review');
+    });
+    app.querySelectorAll('[data-qt-review]').forEach(b=>b.onclick=async()=>{
+      const row=rows[Number(b.dataset.qtReview)];
+      const detail=await sb.rpc('dw_quiz_reviews',{p_user:row.id});
+      if(!current())return;
+      if(detail.error)return note('qt-msg','Не удалось открыть работу.');
+      const x=detail.data;
+      const auto=x.questions.multipleChoice.map(q=>{
+        const choice=x.answers[q.id];return '<div><b>'+q.id+'. '+html(q.prompt)+'</b><p>'+
+          (choice===q.correct?'Верно':choice==null?'Пропущен':'Неверно')+' · '+html(q.options[choice]||'Нет ответа')+
+          '</p><p>Ключ: '+html(q.options[q.correct])+'</p></div>';
+      }).join('');
+      const written=x.questions.written.map((q,i)=>'<div><b>'+q.id+'. '+html(q.prompt)+'</b><p style="white-space:pre-wrap">'+html(x.written[i])+'</p><details><summary>Ориентир для проверки</summary><p>'+html(x.questions.rubric?.[i]||'')+'</p></details>'+
+        (x.reviewed_at?'Оценка: '+(x.marks[i]?'верно':'неверно'):
+        '<label><input type="radio" name="qt-mark-'+i+'" value="yes"> Верно</label> <label><input type="radio" name="qt-mark-'+i+'" value="no"> Неверно</label>')+'</div>').join('');
+      page(reviewTitle,frame(btn('qt-back','К списку','btn ghost')+'<h2>'+html(row.name||'Сотрудник')+'</h2><p>Автопроверка: '+x.auto_score+' из 30.</p>'+
+        (x.reviewed_at?'<p>Итог: '+x.score+' из 40. Билетов: '+x.credited+'.</p>':'')+'<details><summary>Посмотреть вопросы с вариантами</summary>'+auto+'</details>')+
+        frame('<h2>Письменные ответы</h2>'+written+(x.reviewed_at?'':btn('qt-grade','Завершить проверку'))+err));
+      bind('qt-back',()=>go('quiz_review'));
+      bind('qt-grade',async()=>{
+        const fields=Array.from({length:10},(_,i)=>app.querySelector('input[name="qt-mark-'+i+'"]:checked'));
+        if(fields.some(f=>!f))return note('qt-msg','Оцените все десять письменных ответов.');
+        if(!confirm('Зафиксировать итог и начислить дополнительные билеты?'))return;
+        by('qt-grade').disabled=true;
+        const graded=await sb.rpc('dw_quiz_grade',{p_user:row.id,p_marks:fields.map(f=>f.value==='yes')});
+        if(!current())return;
+        if(graded.error){by('qt-grade').disabled=false;note('qt-msg','Не удалось сохранить проверку.');}
+        else go('quiz_review');
+      });
+    });
+  };
+})();

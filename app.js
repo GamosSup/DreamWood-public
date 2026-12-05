@@ -98,7 +98,7 @@ const clearCache=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('dw:'
 function startApp(){
   nav.hidden=false;nav.querySelectorAll('[data-mgr]').forEach(b=>b.hidden=!isManager());nav.querySelectorAll('[data-lead]').forEach(b=>b.hidden=!canMng());nav.querySelectorAll('[data-admin]').forEach(b=>b.hidden=!isAdmin());go(S.tab);
   const g=new URLSearchParams(location.search).get('go');if(g){history.replaceState(null,'',location.pathname);openLink(g)}
-  window.pushRefresh&&pushRefresh();window.tourMaybe&&tourMaybe();window.companionBoot&&companionBoot();
+  window.dwQuizSync&&dwQuizSync();window.pushRefresh&&pushRefresh();window.tourMaybe&&tourMaybe();window.companionBoot&&companionBoot();
 }
 // последняя сохранённая сессия: читаем прямо из памяти телефона, не дожидаясь сети
 function storedUid(){
@@ -210,11 +210,11 @@ VIEWS.team=()=>{if(!isAdmin())S.sub.team='contacts';return VIEWS[S.sub.team]()};
 function subBar(g,cur){const L={ap:[['req','📨','Заявки'],['fix','🛠','Поломки'],['inc','🚨','Происшествия'],['wo','🗑','Списание'],['msg','✉️','Написать сообщение']],park:[['news','📰','Новости'],['afisha','🎟️','Афиша']],team:[['contacts','📞','Контакты'],...(isAdmin()?[['staff','👥','Сотрудники']]:[])]}[g];if(!L||L.length<2)return '';const b=S.badges||{};
   return `<div class="seg subbar">${L.map(([k,ic,n])=>`<button data-sub="${k}" class="${k===cur?'on':''}">${ic} ${n}${b[k]&&k!==cur?` <i class="sbn">${b[k]}</i>`:''}</button>`).join('')}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b&&S.me)go(b.dataset.sub)});
-const MORE_TABS=['shift','park','kb','team','grid','feedback','todo','set','newbie','thanks','game','pet','dg','mood','sch','personnel','personnel_team','admissions','dq_catalog','handover','replacement','animation_schedule','world'];
+const MORE_TABS=['quiz','quiz_review','shift','park','kb','team','grid','feedback','todo','set','newbie','thanks','game','pet','dg','mood','sch','personnel','personnel_team','admissions','dq_catalog','handover','replacement','animation_schedule','world'];
 const SUBG={req:'ap',fix:'ap',inc:'ap',wo:'ap',msg:'ap',news:'park',afisha:'park',contacts:'team',staff:'team'};
 const onTab=k=>SUBG[k]?(S.tab===SUBG[k]&&S.sub[SUBG[k]]===k):S.tab===k;
 function go(t){if(t==='gold')t='pet';const requested=t;if(t==='animation_admin'||t.startsWith('animation_'))S.department='animation';else if(!['world','staff','team'].includes(t))S.department='park';if(window.animationShellSync)animationShellSync(t);if(t!=='pet'&&window.goldStop)goldStop();if(SUBG[t]){S.sub[SUBG[t]]=t;t=SUBG[t]}if(!VIEWS[t]||(t==='dg'&&!isManager()))t='today';S.tab=t;S.offline=0;S.swapPending=1;document.body.dataset.tab=S.sub[t]||t;
-  nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===t||(b.dataset.tab==='more'&&MORE_TABS.includes(t));b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0);app.scrollTop=0;
+  nav.querySelectorAll('button').forEach(b=>{const g=window.dwLagunaGroup?dwLagunaGroup(t):'';const on=b.dataset.tab===t||(g&&b.classList.contains('lag-mob')&&b.dataset.tab===g)||(b.dataset.tab==='more'&&MORE_TABS.includes(t)&&!g);b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0);app.scrollTop=0;
   if(t==='rot'&&window.dqPing)dqPing('rot');
   if(requested==='pet'&&window.dqPing)dqPing('pet');
   if(window.dqPing&&['rot','pet','attract','kb','afisha','sch','news','game','todo','newbie','team','mood'].includes(requested))dqPing('visit_'+requested);
@@ -230,7 +230,7 @@ function paintBell(){const el=$('#bellN');if(!el)return;const tot=(S.unread||0)+
 // красные кружки у пунктов меню: считаем непросмотренные уведомления по разделам (+ «База знаний» и «График» — по изменениям)
 function paintBadges(){
   const c=k=>(S.nl||[]).filter(x=>x.k===k).length,B={};
-  ['req','fix','inc','wo','news','afisha','staff','rot','dg','shift','set','feedback','newbie','thanks'].forEach(k=>B[k]=c(k));
+  ['req','fix','inc','wo','news','afisha','staff','rot','dg','shift','set','feedback','newbie','thanks','quiz'].forEach(k=>B[k]=c(k));
   B.contacts=0;B.kb=S.kbNew||0;B.sch=S.schNew||0;
   B.msg=S.msgN||0;B.ap=B.req+B.fix+B.inc+B.wo+B.msg;B.park=B.news+B.afisha;B.team=(isAdmin()?B.staff:0)+B.thanks;B.today=0;B.grid=0;
   B.more=B.shift+B.park+B.kb+B.team+B.set+B.feedback+B.newbie;
