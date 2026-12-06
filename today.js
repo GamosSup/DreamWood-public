@@ -1,7 +1,16 @@
 // Главная «Сегодня»: моя смена, отметка выхода, быстрые кнопки, события дня, для руководителей — что требует внимания
+let todayDrawing=0;
 async function todayView(){
+  if(S.tab!=='today'||!S.me)return;
+  const drawing=++todayDrawing;
   if(window.dqPre)dqPre();
   const me=S.me.id,t=typeof dqMoscowDay==='function'?dqMoscowDay():iso(new Date()),mgr=isManager(),tm=(()=>{const x=new Date(t+'T12:00:00');x.setDate(x.getDate()+1);return iso(x)})(),ym=t.slice(0,7),ms=ym+'-01';
+  // На главной нужны только посты: оригиналы фото загружаются в разделе «Ротация».
+  const slots=sb.from('rotations').select('day,teams:data->teams,rain:data->rain').in('day',[t,tm]).then(r=>{
+    const row=(r.data||[]).find(x=>x.day===t),next=(r.data||[]).find(x=>x.day===tm);
+    const pack=x=>({data:x?{data:{teams:x.teams||{},rain:x.rain}}:null,error:r.error});
+    return [pack(row),pack(next)];
+  },error=>[{data:null,error},{data:null,error}]);
   const rnameP=S.rname===undefined?Promise.resolve(sb.rpc('my_roster_name')).then(r=>{S.rname=r.error?null:(r.data||null)},()=>{}):null;
   const cnt=(tb,f)=>{let q=sb.from(tb).select('id',{count:'exact',head:true});return f(q).then(r=>r.error?null:(r.count??0),()=>null)};
   // блок руководителя считается одновременно с остальным (раньше ждал, пока загрузится всё остальное)
@@ -19,10 +28,10 @@ async function todayView(){
   const [mk,ck,rt,ev,nw,rt2,rq,mm,ot,td,hb,hl,ob,th,rest]=await Promise.all([
     sb.from('marks').select('kind,note').eq('user_id',me).eq('day',t).maybeSingle(),
     sb.from('checkins').select('at').eq('user_id',me).eq('day',t).maybeSingle(),
-    sb.from('rotations').select('data').eq('day',t).maybeSingle(),
+    slots.then(pair=>pair[0]),
     S.ev?Promise.resolve({data:S.ev.filter(e=>e.day===t)}):sb.from('events').select('*').eq('day',t).order('time'),
     sb.from('news').select('id,title,body,created_at,pinned').order('pinned',{ascending:false}).order('created_at',{ascending:false}).limit(1),
-    sb.from('rotations').select('data').eq('day',tm).maybeSingle(),
+    slots.then(pair=>pair[1]),
     sb.from('requests').select('id,kind,day,day_to,status,created_at').eq('user_id',me).neq('status','cancelled').order('created_at',{ascending:false}).limit(4),
     sb.from('marks').select('day,kind').eq('user_id',me).gte('day',ms).lte('day',ym+'-31'),
     sb.from('overtime').select('*').eq('user_id',me).gte('day',ms).lte('day',ym+'-31'),
@@ -35,6 +44,7 @@ async function todayView(){
   if(rnameP)await rnameP;
   if((th.data||[]).length)await ensurePeople();
   const adm=admP?await admP:null;
+  if(S.tab!=='today'||S.me?.id!==me||drawing!==todayDrawing)return;
   const rot=rt.data?.data,mine=rot&&window.myShift?myShift(rot):[],K=mk.data&&KINDS[mk.data.kind];
   let h=head('Сегодня',dayLabel(t));
   h+=alertCard();h+=window.briefCard?briefCard():'';h+=window.briefBox?briefBox():'';h+='<div id="pushbn"></div>';

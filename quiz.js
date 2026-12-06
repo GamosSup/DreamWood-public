@@ -15,13 +15,25 @@
   };
   window.dwQuizVisible=()=>!!(meta.visible&&meta.can_take);
   window.dwQuizReviewer=()=>!!meta.can_review;
-  window.dwQuizSync=async()=>{
-    if(!own())return;
-    const uid=S.me.id,before=[dwQuizVisible(),dwQuizReviewer()].join();
-    const r=await sb.rpc('dw_quiz_meta');
-    if(r.error||S.me?.id!==uid)return;
-    apply(r.data);
-    if(before!==[dwQuizVisible(),dwQuizReviewer()].join()&&S.tab==='more')moreView();
+  let syncUid, syncPromise, syncAt=0;
+  window.dwQuizSync=()=>{
+    if(!own())return Promise.resolve();
+    const uid=S.me.id;
+    if(syncUid===uid&&syncPromise)return syncPromise;
+    if(syncUid===uid&&Date.now()-syncAt<5000)return Promise.resolve();
+    syncUid=uid;
+    const before=[dwQuizVisible(),dwQuizReviewer()].join();
+    const run=(async()=>{
+      try{
+        const r=await sb.rpc('dw_quiz_meta');
+        if(r.error||S.me?.id!==uid)return;
+        syncAt=Date.now();
+        apply(r.data);
+        if(before!==[dwQuizVisible(),dwQuizReviewer()].join()&&S.tab==='more')moreView();
+      }catch(_){}
+    })();
+    syncPromise=run;
+    return run.finally(()=>{if(syncPromise===run)syncPromise=null});
   };
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)dwQuizSync()});
   window.addEventListener('offline',()=>{if(S.tab==='quiz'&&activeChoice)interrupted=activeChoice});

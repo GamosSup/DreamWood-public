@@ -96,8 +96,10 @@ const clearCache=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('dw:'
 
 // запуск приложения для одобренного сотрудника (вынесено, чтобы использовать и при быстром старте, и при обычном)
 function startApp(){
-  nav.hidden=false;nav.querySelectorAll('[data-mgr]').forEach(b=>b.hidden=!isManager());nav.querySelectorAll('[data-lead]').forEach(b=>b.hidden=!canMng());nav.querySelectorAll('[data-admin]').forEach(b=>b.hidden=!isAdmin());go(S.tab);
-  const g=new URLSearchParams(location.search).get('go');if(g){history.replaceState(null,'',location.pathname);openLink(g)}
+  nav.hidden=false;nav.querySelectorAll('[data-mgr]').forEach(b=>b.hidden=!isManager());nav.querySelectorAll('[data-lead]').forEach(b=>b.hidden=!canMng());nav.querySelectorAll('[data-admin]').forEach(b=>b.hidden=!isAdmin());
+  const g=new URLSearchParams(location.search).get('go');
+  if(['quiz','quiz_review','lag_learn'].includes(g)){history.replaceState(null,'',location.pathname);openLink(g)}
+  else{go(S.tab);if(g){history.replaceState(null,'',location.pathname);openLink(g)}}
   window.dwQuizSync&&dwQuizSync();window.pushRefresh&&pushRefresh();window.tourMaybe&&tourMaybe();window.companionBoot&&companionBoot();
 }
 // последняя сохранённая сессия: читаем прямо из памяти телефона, не дожидаясь сети
