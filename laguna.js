@@ -70,8 +70,9 @@
       const heading=status.querySelector('.td-title');
       if(heading?.textContent==='Создаём чудеса вместе')heading.textContent='Моя смена';
       work.append(status);
+      if(rot)heading?.after(rot);
     }
-    if(rot)work.append(rot);
+    if(rot&&!status)work.append(rot);
     const b=document.createElement('section');b.className='card pad col lag-today';
     b.innerHTML='<div class="col"><span class="lag-eyebrow">НОВЫЙ РАЗДЕЛ</span><h2>Тест на знание парка и курорта</h2><p>«Мрия», DreamWood и стандарты сервиса.</p>'+
       '<button class="btn" type="button">Открыть обучение</button></div><img src="stickers/mascot-balloon.webp" alt="" width="90" height="90" decoding="async">';

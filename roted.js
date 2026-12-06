@@ -283,18 +283,54 @@ function myExtra(x){
   if(named.length&&!named.some(m=>m.toLowerCase()===String(x.p.name||'').trim().toLowerCase()))return '';
   return n;
 }
+function todayPostPlan(rot,mine,now){
+  const valid=r=>r&&r[0]<r[1], same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
+  const key=s=>String(s||'').trim().toLowerCase().replace(/ё/g,'е');
+  const alpha=s=>/^альфа(?:\s|$)/i.test(String(s||'').trim());
+  const active=mine.filter(x=>rot.rain?x.team==='W'||(x.team==='M'&&!mine.some(y=>y.team==='W')):x.team!=='W');
+  const main=[],covers=[],context=[];
+  for(const x of active){
+    const sec=(rot.teams?.[x.team]||[]).find(s=>s.rows?.includes(x.row));
+    const range=rtRange(x.sec),working=/рабочий вариант|предложен|подтвердить/i.test(sec?.note||'');
+    context.push({zone:x.zone,range,working});
+    if(valid(range))main.push({zone:x.zone,range,working});
+    if(rot.rain)continue;
+    const rows=sec?.rows||[];
+    const steps=(x.steps||[]).filter(([time,zone])=>valid(rtRange(time))&&rows.some(r=>!alpha(r.zone)&&key(r.zone)===key(zone)));
+    for(const [time,zone] of steps)covers.push({range:rtRange(time),text:'Подменяешь: '+zone,working});
+    if(alpha(x.zone))continue;
+    for(const pause of x.p?.brks||[]){
+      if(!/^[ОO]\s/i.test(pause))continue;
+      const time=rtRange(pause);
+      if(!valid(time))continue;
+      const replacements=rows.filter(r=>alpha(r.zone)&&r.steps?.some(([t,z])=>key(z)===key(x.zone)&&same(rtRange(t),time)))
+        .flatMap(r=>(r.people||[]).map(p=>p.name)).filter(Boolean);
+      if(replacements.length)covers.push({range:time,text:'Тебя подменяет: '+[...new Set(replacements)].join(', '),working});
+    }
+  }
+  main.sort((a,b)=>a.range[0]-b.range[0]);
+  covers.sort((a,b)=>a.range[0]-b.range[0]);
+  return {current:main.filter(x=>x.range[0]<=now&&now<x.range[1]),next:main.find(x=>x.range[0]>now),
+    cover:covers.find(x=>x.range[1]>now),untimed:context.filter(x=>!valid(x.range)),ended:main.length>0&&main.every(x=>x.range[1]<=now)};
+}
 function todayRotationCard(rot,mine,error){
-  if(error)return '<div class="card pad muted">Не удалось загрузить ротацию. Проверь её в разделе «Ротация».</div>';
-  if(!rot)return '<div class="card pad muted">Ротация на сегодня ещё не опубликована.</div>';
-  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':').map(Number),now=parts[0]+parts[1]/60;
-  const rows=mine.filter(x=>rot.rain?x.team==='W':x.team!=='W').flatMap(x=>{
-    const steps=(x.steps||[]).map(step=>({range:rtRange(step[0]),zone:step[1]})).filter(v=>v.range&&v.zone);
-    if(steps.length)return steps;
-    const range=rtRange(x.sec);return range?[{range,zone:x.zone}]:[];
-  }).filter(x=>x.range[0]<x.range[1]).sort((a,b)=>a.range[0]-b.range[0]);
-  const current=rows.filter(x=>x.range[0]<=now&&now<x.range[1]),next=rows.find(x=>x.range[0]>now),unique=[...new Set(current.map(x=>x.zone))];
-  const line=x=>`${esc(x.zone)} <span class="muted">· ${esc(x.range.map(v=>String(Math.floor(v)).padStart(2,'0')+':'+String(Math.round((v%1)*60)).padStart(2,'0')).join('–'))}</span>`;
-  return `<div class="card pad col"><b>📍 По ротации${rot.rain?' · план на случай дождя':''}</b>${current.length?`<div>Сейчас: ${current.map(line).join(' · ')}</div>`:'<div class="muted">Сейчас зона по времени не определена — проверь полную ротацию.</div>'}${next?`<div>Далее: ${line(next)}</div>`:''}${unique.length===1?`<button class="btn ghost" data-my-checklist="${esc(unique[0])}">✅ Чек-лист моей локации</button>`:''}</div>`;
+  const msg=text=>'<div class="card pad muted">'+text+'</div>';
+  if(error)return msg('Не удалось загрузить ротацию.');
+  if(!rot)return msg('Ротация ещё не опубликована.');
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':').map(Number);
+  const plan=todayPostPlan(rot,mine,parts[0]+parts[1]/60);
+  const fmt=t=>String(Math.floor(t+1e-8)).padStart(2,'0')+':'+String(Math.round((t%1)*60)).padStart(2,'0');
+  const fact=(label,text,range,working=false)=>'<div class="lag-shift-fact"><span>'+label+'</span><b>'+esc(text)+'</b>'+
+    (range?'<time>'+esc(range.map(fmt).join('–'))+'</time>':'')+(working?'<small>Рабочий вариант</small>':'')+'</div>';
+  const cur=plan.current,post=cur.length?cur:(plan.next?[plan.next]:plan.untimed);
+  const cover=plan.cover;
+  const unique=[...new Set(cur.map(x=>x.zone))];
+  return '<div class="card pad col lag-shift-details">'+(rot.rain?'<p class="muted">По плану «Если дождь»</p>':'')+
+    (post.length?post.map((x,i)=>fact(i?'Также на посту':cur.length?'Текущий пост':plan.next?'Ближайший пост':'Пост по ротации',x.zone,x.range)).join(''):
+      '<p class="muted">'+(plan.ended?'Посты на сегодня по ротации закончились.':'В ротации нет твоего поста.')+'</p>')+
+    (cur.length&&plan.next?fact('Следующий пост',plan.next.zone,plan.next.range):'')+
+    (cover?fact('Подмена по плану',cover.text,cover.range,cover.working):'')+
+    (unique.length===1?'<button class="btn ghost" data-my-checklist="'+esc(unique[0])+'">Чек-лист поста</button>':'')+'</div>';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-my-checklist]');if(!b)return;e.preventDefault();S.sh.day=typeof dqMoscowDay==='function'?dqMoscowDay():iso(new Date());S.sh.kind='open';S.shTarget=b.dataset.myChecklist;go('shift')});
 function myShiftCard(mine,label){return mine.length?`<div class="card pad col" style="border:2px solid var(--ink)"><b>👤 ${label||'Твоя смена'}</b>${mine.map(x=>{const mates=(x.row?.people||[]).filter(q=>q!==x.p);

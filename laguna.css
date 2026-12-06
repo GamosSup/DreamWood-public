@@ -98,3 +98,24 @@ html[data-laguna="1"] .lag-today-grid .td-action{border:1px solid #fff9;border-r
  html[data-laguna="1"] .lag-today-grid,html[data-laguna="1"] .lag-hub{animation:lag-enter .20s ease-out both}
  @keyframes lag-enter{from{opacity:.8;transform:translateY(4px)}to{opacity:1;transform:none}}
 }
+
+/* Readable labels and a scan-friendly shift summary on phone and desktop. */
+html[data-laguna="1"] .lag-shift-details,.lag-shift-fact{min-width:0}
+html[data-laguna="1"] .lag-today-grid .td-status .lag-post>.card{background:transparent;color:inherit;box-shadow:none;border:0;padding:4px 0}
+html[data-laguna="1"] .lag-shift-details p{margin:0}
+.lag-shift-fact{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.lag-shift-fact>span,.lag-shift-fact>small{grid-column:1/-1;color:inherit;opacity:.82;font-size:.81rem}
+.lag-shift-fact>b{overflow-wrap:anywhere;font-size:1rem}
+.lag-shift-fact>time{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.86rem}
+html[data-laguna="1"] .td-action small{font-size:.77rem;line-height:1.45}
+html[data-laguna="1"] .lag-tile small{font-size:.83rem;line-height:1.45}
+@media(max-width:899px){
+ html[data-laguna="1"] body:not(.animation-mode) #nav button span:not(.lag-legacy-icon){
+  font-family:Manrope,system-ui,sans-serif;font-size:clamp(.6875rem,3.2vw,.875rem);
+  line-height:1.2;font-weight:700;letter-spacing:0
+ }
+ html[data-laguna="1"] body:not(.animation-mode) #nav button{gap:4px;min-height:54px}
+}
+@media(max-width:359px){
+ html[data-laguna="1"] body:not(.animation-mode) #nav button[data-tab="lag_learn"].mob{flex:1.2 1 0}
+}
