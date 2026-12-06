@@ -12,10 +12,23 @@
       ['quiz_review','📋','Проверка тестов','Отправленные работы и оценки'],['kb','📚','База знаний','Регламенты и инструкции'],
       ['newbie','🌱','Первая неделя','Чек-лист и наставник']]]
   };
+  const paths={today:'m3 11 9-7 9 7v9h-6v-6H9v6H3Z',lag_shift:'M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5',lag_park:'M5 10a7 7 0 1 1 14 0 7 7 0 1 1-14 0Zm2 11 5-11 5 11M5 10h14',lag_learn:'M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3Zm18 0h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7Z',more:'M5 6h14M5 12h14M5 18h14'};
+  function icons(){
+    for(const [id,d] of Object.entries(paths)){
+      for(const b of nav.querySelectorAll('[data-tab="'+id+'"]')){
+        if(b.querySelector('.lag-icon'))continue;
+        const t=[...b.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
+        if(!t)continue;
+        const wrap=document.createElement('span');wrap.className='lag-legacy-icon';wrap.setAttribute('aria-hidden','true');
+        t.replaceWith(wrap);wrap.append(t);
+        wrap.insertAdjacentHTML('afterend','<svg class="lag-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>');
+      }
+    }
+  }
   window.dwLagunaApply = m => {
     if(!m)return;
     const was=phase;phase=!!m.style_live;flags=m;
-    if(phase)document.documentElement.dataset.laguna='1';
+    if(phase){document.documentElement.dataset.laguna='1';icons();}
     else delete document.documentElement.dataset.laguna;
     for(const id of ['lag_shift','lag_park','lag_learn']){
       for(const b of nav.querySelectorAll('[data-tab="'+id+'"]'))b.hidden=!phase;
@@ -46,11 +59,29 @@
   }
   function mountToday(){
     if(!phase||S.tab!=='today'||app.querySelector('.lag-today')||!app.querySelector('.td-actions'))return;
+    const h=app.querySelector(':scope > h1');
+    const status=app.querySelector(':scope > .td-status'),rot=app.querySelector(':scope > .lag-post'),quick=app.querySelector('.td-actions');
+    const panel=document.createElement('div');panel.className='lag-today-grid';
+    const work=document.createElement('div');work.className='lag-stack';
+    const actions=document.createElement('div');actions.className='lag-stack';
+    (h||quick).after(panel);panel.append(work,actions);
+    if(h&&h.textContent==='Сегодня')h.textContent='Сегодня в парке';
+    if(status){
+      const heading=status.querySelector('.td-title');
+      if(heading?.textContent==='Создаём чудеса вместе')heading.textContent='Моя смена';
+      work.append(status);
+    }
+    if(rot)work.append(rot);
     const b=document.createElement('section');b.className='card pad col lag-today';
-    b.innerHTML='<div class="col"><b>Солнечная лагуна</b><div class="muted">Новый раздел «Обучение» и подарок в гардеробе питомца.</div>'+
-      '<button class="btn" type="button">Открыть обучение</button></div><img src="stickers/mascot-balloon.webp" alt="" width="90" height="90" loading="lazy" decoding="async">';
+    b.innerHTML='<div class="col"><span class="lag-eyebrow">НОВЫЙ РАЗДЕЛ</span><h2>Тест на знание парка и курорта</h2><p>«Мрия», DreamWood и стандарты сервиса.</p>'+
+      '<button class="btn" type="button">Открыть обучение</button></div><img src="stickers/mascot-balloon.webp" alt="" width="90" height="90" decoding="async">';
     b.querySelector('button').onclick=()=>go('lag_learn');
-    app.querySelector('.td-actions').after(b);
+    actions.append(b,quick);
+    const managed=['td_alert','td_brief'].map(id=>app.querySelector('#'+id)).filter(Boolean);
+    if(managed.length){
+      const tools=document.createElement('div');tools.className='lag-manager';tools.setAttribute('role','group');tools.setAttribute('aria-label','Действия руководителя');
+      panel.before(tools);tools.append(...managed);
+    }
   }
   window.dwLagunaToday=mountToday;
   window.addEventListener('focus',()=>{if(window.dwQuizSync)dwQuizSync()});

@@ -52,3 +52,49 @@ body.animation-mode #nav .lag-mob{display:none!important}
 .lag-quiz-choice label.prow{display:flex;flex-direction:row;align-items:center;margin-top:8px;cursor:pointer}
 .lag-quiz-choice label.prow input,#app [name^="qt-mark-"]{width:18px;height:18px;min-height:0;flex:none;padding:0;accent-color:#246670}
 .lag-quiz-choice label.prow:has(:checked){outline:2px solid #337c83;background:var(--tab)}
+
+/* 3G layout on live views. The functions that own buttons and live data are unchanged. */
+.lag-wordmark,.lag-icon{display:none}
+.lag-brandcopy{min-width:0}
+html[data-laguna="1"] body:not(.animation-mode) #app .top{padding:9px 12px;min-height:60px;gap:8px;flex-shrink:0}
+html[data-laguna="1"] #app .top .brand{gap:9px;min-width:0;flex:1}
+html[data-laguna="1"] #app .top .brand .lg{width:clamp(35px,13vw,62px)}
+html[data-laguna="1"] #app .top .topr{gap:6px}
+html[data-laguna="1"] #app .top .hi{font-size:.77rem;line-height:1.2;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-laguna="1"] #app .lag-wordmark{display:block;font:800 clamp(10px,3.8vw,15px)/1.25 Manrope,system-ui,sans-serif;letter-spacing:.085em}
+html[data-laguna="1"][data-dark="0"] body:not(.animation-mode){background:
+ radial-gradient(ellipse at 87% 3%,#cce8fbbb,transparent 58%),
+ linear-gradient(165deg,#bee2f289,#cceada77 67%,#ffe8ac74),
+ url("stickers/laguna-landscape.webp") center 55%/cover !important}
+html[data-laguna="1"][data-dark="0"] #bgs img{opacity:.27}
+html[data-laguna="1"] .lag-today-grid,.lag-stack{display:grid;min-width:0;gap:12px;align-content:start}
+html[data-laguna="1"] .lag-manager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html[data-laguna="1"] .lag-manager .alcard{min-width:0;margin:0;padding:9px 10px;display:flex;align-items:center;gap:8px;text-align:left;font-size:.88rem;border-width:1px}
+html[data-laguna="1"] .lag-manager .alcard small{display:none}
+html[data-laguna="1"] .lag-manager .alcard>span:first-child{width:auto;font-size:1.16rem;flex:none}
+html[data-laguna="1"] .lag-today-grid .td-status{padding:16px;gap:6px;min-height:0}
+html[data-laguna="1"] .lag-today-grid .td-title{font:800 clamp(1.13rem,5vw,1.65rem)/1.2 Manrope,system-ui,sans-serif;letter-spacing:-.03em}
+html[data-laguna="1"] .lag-today-grid .td-caption{font-size:.9rem}
+html[data-laguna="1"] .lag-post>.card{margin:0}
+html[data-laguna="1"][data-dark="0"] .lag-today-grid .td-status,
+html[data-laguna="1"][data-dark="0"] .lag-today-grid .lag-post>.card{background:linear-gradient(130deg,#f9fdfff2,#e3f2f4ea);color:#223e4d;border:1px solid #fff9;box-shadow:0 7px 21px #29586515}
+html[data-laguna="1"][data-dark="0"] .td-status #td_ck,html[data-laguna="1"][data-dark="0"] .td-status #td_ckx{background:#246670;color:#fff}
+html[data-laguna="1"] .lag-today{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:14px}
+html[data-laguna="1"] .lag-today .col{gap:6px}
+html[data-laguna="1"] .lag-today h2{margin:0;font-size:clamp(1.02rem,5vw,1.55rem);line-height:1.1}
+html[data-laguna="1"] .lag-today p{margin:0;color:var(--muted);font-size:.82rem}
+html[data-laguna="1"] .lag-today button{justify-self:start;align-self:start;margin-top:3px}
+.lag-eyebrow{font-size:.63rem;letter-spacing:.12em;font-weight:850}
+html[data-laguna="1"] .lag-today-grid .td-actions{margin:0}
+html[data-laguna="1"] .lag-today-grid .td-action{border:1px solid #fff9;border-radius:16px;box-shadow:0 4px 12px #29586512}
+@media(min-width:900px){html[data-laguna="1"] .lag-today-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:899px){
+ html[data-laguna="1"] body:not(.animation-mode) #nav{width:calc(100% - 18px);margin:0 9px max(5px,env(safe-area-inset-bottom));padding:4px;gap:3px;border-radius:20px;border:1px solid var(--line)}
+ html[data-laguna="1"] body:not(.animation-mode) #nav button{min-height:50px;border-radius:15px;box-shadow:none;padding-block:5px}
+ html[data-laguna="1"] body:not(.animation-mode) #nav .lag-legacy-icon{display:none}
+ html[data-laguna="1"] body:not(.animation-mode) #nav .lag-icon{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+}
+@media(prefers-reduced-motion:no-preference){
+ html[data-laguna="1"] .lag-today-grid,html[data-laguna="1"] .lag-hub{animation:lag-enter .20s ease-out both}
+ @keyframes lag-enter{from{opacity:.8;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
