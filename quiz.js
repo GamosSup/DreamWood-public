@@ -37,7 +37,9 @@
   };
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)dwQuizSync()});
   window.addEventListener('offline',()=>{if(S.tab==='quiz'&&activeChoice)interrupted=activeChoice});
-  setInterval(()=>{if(!document.hidden)dwQuizSync()},30000);
+  // Во время прохождения актуальный статус приходит в ответах на шаги теста.
+  const poll=()=>setTimeout(()=>{if(!document.hidden&&S.tab!=='quiz')dwQuizSync();poll()},26000+Math.random()*9000);
+  poll();
   const page=(heading,body)=>{app.innerHTML=head(heading)+'<div class="col" style="max-width:760px;margin:0 auto">'+body+'</div>'};
   const frame=(body)=>'<div class="card pad col">'+body+'</div>';
   const err='<div id="qt-msg" role="status"></div>';

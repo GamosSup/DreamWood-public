@@ -5,7 +5,40 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const SB_PROXY=location.origin+'/sb';
 // запросы к базе: сначала путь, который в прошлый раз ответил (свой домен или прямой); если он молчит дольше 3 с — параллельно пробуем второй, берём тот, что ответил первым, и запоминаем его
 let ROUTE=(()=>{try{return localStorage.getItem('dw-route')==='direct'?'direct':'proxy'}catch(e){return 'proxy'}})();
+// Распределяем поток чтения: до четырёх REST-запросов на вкладку,
+ // с небольшим разбросом между стартами. Вход и сохранение не стоят в этой очереди.
+const dwReads=[];
+let dwReadActive=0,dwReadTimer=null,dwReadAt=Date.now()+80+Math.random()*490,dwReadPause=0,dwHedgeAt=0;
+function dwPumpReads(){
+  if(dwReadTimer!==null||!dwReads.length||dwReadActive>=4)return;
+  dwReadTimer=setTimeout(()=>{
+    dwReadTimer=null;
+    if(Date.now()<dwReadPause){dwPumpReads();return}
+    const x=dwReads.shift();
+    if(x.signal?.aborted){x.reject(x.signal.reason);dwPumpReads();return}
+    dwReadActive++;
+    dwReadAt=Date.now()+65+Math.random()*95;
+    Promise.resolve().then(x.run).then(r=>{
+      if([429,502,503,504].includes(r.status)){
+        const pause=900+Math.random()*1600;
+        dwReadPause=Math.max(dwReadPause,Date.now()+pause);
+      }
+      x.resolve(r);
+    },x.reject).finally(()=>{dwReadActive--;dwPumpReads()});
+    dwPumpReads();
+  },Math.max(0,dwReadAt-Date.now(),dwReadPause-Date.now()));
+}
+function dwRead(run,signal){
+  if(signal?.aborted)return Promise.reject(signal.reason);
+  return new Promise((resolve,reject)=>{dwReads.push({run,signal,resolve,reject});dwPumpReads()});
+}
 function sbFetch(u,o){
+  const path=String(u&&u.url||u),m=String((o&&o.method)||(u&&u.method)||'GET').toUpperCase();
+  const read=((m==='GET'||m==='HEAD')&&/\/rest\/v1\//.test(path))||
+    (m==='POST'&&/\/rest\/v1\/rpc\/(dw_quiz_meta|dm_unread|my_roster_name)(?:[?#]|$)/.test(path));
+  return read?dwRead(()=>sbFetchRoute(u,o,true),o?.signal||u?.signal):sbFetchRoute(u,o,false);
+}
+function sbFetchRoute(u,o,queuedRead){
   const s=String(u&&u.url||u),direct=s.startsWith(SB_PROXY)?cfg.SUPABASE_URL+s.slice(SB_PROXY.length):null,m=String((o&&o.method)||(u&&u.method)||'GET').toUpperCase();
   const safe=m==='GET'||m==='HEAD'||/\/auth\/v1\/(token|user|logout)/.test(s);
   if(!direct)return fetch(u,o);
@@ -15,7 +48,13 @@ function sbFetch(u,o){
     const win=(r,route)=>{if(fin)return;fin=1;clearTimeout(t);if(started>1&&route!==ROUTE){ROUTE=route;try{localStorage.setItem('dw-route',route)}catch(e){}}res(r)};
     const start2=()=>{if(started>1||fin)return;started=2;run(1)};
     const lose=e=>{fails++;if(fails===1&&started===1)return start2();if(fails>=started&&!fin){fin=1;clearTimeout(t);rej(e)}};
-    run(0);if(safe)t=setTimeout(start2,3000);
+    run(0);if(safe)t=setTimeout(()=>{
+      if(queuedRead){
+        if(fin||Date.now()<dwHedgeAt)return;
+        dwHedgeAt=Date.now()+4200;
+      }
+      start2();
+    },3000);
   });
 }
 const sb=supabase.createClient(/^https?:$/.test(location.protocol)&&!/\.(test|localhost)$|^localhost$|^127\./.test(location.hostname)?SB_PROXY:cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{storageKey:'sb-bvlwpfmtcdgfsomvwqrp-auth-token'},global:{fetch:sbFetch}});
@@ -94,13 +133,37 @@ async function cq(key,fn){
 }
 const clearCache=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('dw:')).forEach(k=>localStorage.removeItem(k))}catch(e){}};
 
+// Фоновые обновления отделены от открытия рабочего раздела.
+const dwTestTab=()=>['quiz','quiz_review'].includes(S.tab);
+let dwUnreadTimer, dwBootTasks, dwBootTimer;
+function dwQueueUnread(){
+  if(dwUnreadTimer||document.hidden||dwTestTab()||S.me?.status!=='approved')return;
+  dwUnreadTimer=setTimeout(()=>{
+    dwUnreadTimer=null;
+    if(!document.hidden&&!dwTestTab()&&Date.now()-(S.ruAt||0)>25000)refreshUnread();
+  },1000+Math.random()*2200);
+}
+function dwQueueBoot(){
+  if(dwBootTimer||!dwBootTasks||document.hidden||dwTestTab())return;
+  dwBootTimer=setTimeout(()=>{
+    dwBootTimer=null;
+    if(!dwBootTasks||document.hidden||dwTestTab())return;
+    if(S.me?.id!==dwBootTasks){dwBootTasks=null;return}
+    dwBootTasks=null;
+    window.pushRefresh&&pushRefresh();window.tourMaybe&&tourMaybe();window.companionBoot&&companionBoot();
+  },2000+Math.random()*4500);
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){dwQueueUnread();dwQueueBoot()}
+});
 // запуск приложения для одобренного сотрудника (вынесено, чтобы использовать и при быстром старте, и при обычном)
 function startApp(){
   nav.hidden=false;nav.querySelectorAll('[data-mgr]').forEach(b=>b.hidden=!isManager());nav.querySelectorAll('[data-lead]').forEach(b=>b.hidden=!canMng());nav.querySelectorAll('[data-admin]').forEach(b=>b.hidden=!isAdmin());
   const g=new URLSearchParams(location.search).get('go');
-  if(['quiz','quiz_review','lag_learn'].includes(g)){history.replaceState(null,'',location.pathname);openLink(g)}
+  if(g&&(Object.hasOwn(VIEWS,g)||Object.hasOwn(SUBG,g)||g.startsWith('rot:'))){history.replaceState(null,'',location.pathname);openLink(g)}
   else{go(S.tab);if(g){history.replaceState(null,'',location.pathname);openLink(g)}}
-  window.dwQuizSync&&dwQuizSync();window.pushRefresh&&pushRefresh();window.tourMaybe&&tourMaybe();window.companionBoot&&companionBoot();
+  if(!dwTestTab()&&window.dwQuizSync)dwQuizSync();
+  dwBootTasks=S.me.id;dwQueueBoot();
 }
 // последняя сохранённая сессия: читаем прямо из памяти телефона, не дожидаясь сети
 function storedUid(){
@@ -221,10 +284,19 @@ function go(t){if(t==='gold')t='pet';const requested=t;if(t==='animation_admin'|
   if(requested==='pet'&&window.dqPing)dqPing('pet');
   if(window.dqPing&&['rot','pet','attract','kb','afisha','sch','news','game','todo','newbie','team','mood'].includes(requested))dqPing('visit_'+requested);
   clearTimeout(S.skT);S.vDone=false;
-  S.skT=setTimeout(()=>{if(!S.vDone&&S.tab===t)app.innerHTML=SKEL},160); // если данные не пришли за 0,16 с, вместо старого экрана показываем заглушку
-  const v=Promise.resolve(VIEWS[t]());
-  v.then(()=>{S.vDone=true;clearTimeout(S.skT)},()=>{S.vDone=true;clearTimeout(S.skT)});
-  if(Date.now()-(S.ruAt||0)>25000)refreshUnread();else v.then(()=>markSeen());return v}
+  const sk=S.skT=setTimeout(()=>{if(!S.vDone&&S.tab===t)app.innerHTML=SKEL},160);
+  let view;try{view=VIEWS[t]()}catch(e){view=Promise.reject(e)}
+  const v=Promise.resolve(view);
+  const done=()=>{clearTimeout(sk);if(S.skT===sk)S.vDone=true};
+  v.then(done,()=>{
+    done();
+    if(S.tab!==t||S.skT!==sk)return;
+    app.innerHTML=head('Нет связи')+'<div class="card pad col"><p>Раздел не загрузился. Повтори попытку или открой другой раздел.</p><button class="btn" id="dw-view-retry">Повторить</button></div>';
+    $('#dw-view-retry').onclick=()=>go(requested);
+  });
+  dwQueueBoot();
+  if(Date.now()-(S.ruAt||0)>25000)dwQueueUnread();else v.then(()=>S.tab===t&&markSeen(),()=>{});
+  return v}
 const NKNOWN=new Set(['req','fix','inc','wo','news','afisha','staff','rot','dg','shift','set','feedback']);
 const NLK=l=>{l=String(l||'');return l.startsWith('rot:')?'rot':l.startsWith('checkin')?'':l};
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -253,8 +325,17 @@ async function markSeen(){
     sb.from('notif_reads').upsert(ids.map(id=>({user_id:S.me.id,notif_id:id}))).then(()=>{},()=>{})}
   paintBadges();paintBell();
 }
-async function refreshUnread(){
-  if(!S.me||S.me.status!=='approved')return;
+let dwUnreadRun;
+function refreshUnread(){
+  if(!S.me||S.me.status!=='approved')return Promise.resolve();
+  const uid=S.me.id;
+  if(dwUnreadRun?.uid===uid)return dwUnreadRun.promise;
+  const task={uid,promise:refreshUnreadData(uid).catch(()=>{}).finally(()=>{if(dwUnreadRun===task)dwUnreadRun=null})};
+  dwUnreadRun=task;
+  return task.promise;
+}
+async function refreshUnreadData(uid){
+  if(S.me?.id!==uid)return;
   S.ruAt=Date.now();
   const Q=p=>Promise.resolve(p).then(x=>x,e=>({error:e,data:null,count:0})),mgr=isManager(),td=iso(new Date());
   let ks=lsGet('dw_seen_kb');if(!ks){ks=new Date().toISOString();lsSet('dw_seen_kb',ks);S.kbNew=0;ks=null}
@@ -270,6 +351,7 @@ async function refreshUnread(){
     Q(sb.from('marks').select('day,kind').eq('user_id',S.me.id).gte('day',td).order('day')),
     Q(sb.rpc('dm_unread')),
     Q(isAdmin()?sb.from('animation_memberships').select('user_id').eq('status','approved'):{data:[]})]);
+  if(S.me?.id!==uid)return;
   if(!n.error&&!r.error){const seen=new Set((r.data||[]).map(x=>x.notif_id));const clr=lsGet('dw_nclear'),clt=clr?new Date(clr).getTime():0;const un=(n.data||[]).filter(x=>!seen.has(x.id)&&new Date(x.created_at).getTime()>clt);S.unread=un.length;S.nl=un.map(x=>({id:x.id,k:NLK(x.link)})).filter(x=>x.k)}
   S.msgN=(dmq&&!dmq.error&&typeof dmq.data==='number')?dmq.data:0;
   // сигналы «Тяжело» видят только два администратора (закрытая таблица mood_alerts)
@@ -811,7 +893,10 @@ async function settingsView(){
   $('#out').onclick=()=>sb.auth.signOut().then(()=>{clearCache();S.me=null;S.unread=0;boot()});
 }
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.me&&S.tab){S.me=null;S.tab='today';clearCache();authView('in','Сессия закончилась — войди заново')}});
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker'in navigator){
+  const install=()=>setTimeout(()=>navigator.serviceWorker.register('sw.js').catch(()=>{}),1800+Math.random()*4200);
+  if(document.readyState==='complete')install();else window.addEventListener('load',install,{once:true});
+}
 function openLink(l){if(!l)return;if(l==='alert'){window.alertCheck&&alertCheck();return}if(String(l).startsWith('checkin:'))return openBell();if(String(l).startsWith('rot:')){S.day=l.slice(4);go('rot')}else go(l)}
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go&&S.me)openLink(e.data.go)});
 boot();
