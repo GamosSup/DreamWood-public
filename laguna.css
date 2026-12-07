@@ -133,3 +133,8 @@ html[data-laguna="1"] .lag-tile small{font-size:.83rem;line-height:1.45}
 .qt-review-actions{display:grid;grid-template-columns:1fr;gap:8px}
 .qt-growth-list{display:grid;gap:10px;padding-left:22px;line-height:1.4}
 @media(min-width:640px){.qt-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.qt-review-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#lag-review-summary[hidden]{display:none!important}
+#dw-update{position:fixed;z-index:31;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:95vw;width:max-content;display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--ink);border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 6px 21px rgba(0,0,0,.15)}
+#dw-update span{font-size:13px}
+#dw-update .btn{min-height:36px;padding:4px 10px;font-size:13px}

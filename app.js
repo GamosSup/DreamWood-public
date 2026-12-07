@@ -191,6 +191,10 @@ async function boot(sess){
           if(!data)return;
           const old=S.me;S.me=data;
           if(data.status!=='approved')return pendingView();
+          if(old.avatar_url!==data.avatar_url){
+            const picture=app.querySelector('.top .avb');
+            if(picture)picture.innerHTML=av(data,40,true);
+          }
           if(old.role!==data.role||old.position!==data.position||old.team!==data.team){nav.querySelectorAll('[data-mgr]').forEach(b=>b.hidden=!isManager());nav.querySelectorAll('[data-lead]').forEach(b=>b.hidden=!canMng());nav.querySelectorAll('[data-admin]').forEach(b=>b.hidden=!isAdmin());if(!document.querySelector('.ov'))go(S.tab)}
         }catch(e){}
       })();
@@ -906,8 +910,39 @@ async function settingsView(){
 }
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.me&&S.tab){S.me=null;S.tab='today';clearCache();authView('in','Сессия закончилась — войди заново')}});
 if('serviceWorker'in navigator){
-  const install=()=>setTimeout(()=>navigator.serviceWorker.register('sw.js').catch(()=>{}),1800+Math.random()*4200);
+  const worker=navigator.serviceWorker;
+  let registration, lastCheck=0, hadControl=!!worker.controller;
+  const warm=()=>worker.controller?.postMessage({type:'dw-warm'});
+  worker.ready.then(warm).catch(()=>{});
+  const install=()=>setTimeout(()=>{
+    lastCheck=Date.now();
+    worker.register('/sw.js',{updateViaCache:'none'}).then(r=>registration=r).catch(()=>{});
+  },600+Math.random()*1600);
   if(document.readyState==='complete')install();else window.addEventListener('load',install,{once:true});
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&registration&&Date.now()-lastCheck>300000){
+      lastCheck=Date.now();registration.update().catch(()=>{});
+    }
+  });
+  // Сохранённая работа не прерывается автоматически, даже если пришла новая версия.
+  worker.addEventListener('controllerchange',()=>{
+    warm();
+    if(!hadControl){hadControl=true;return;}
+    if(document.getElementById('dw-update'))return;
+    const hint=document.createElement('div');hint.id='dw-update';hint.setAttribute('role','status');
+    hint.innerHTML='<span>Доступна новая версия</span><button type="button" class="btn">Обновить</button><button type="button" class="btn ghost" aria-label="Закрыть">×</button>';
+    const [update,dismiss]=hint.querySelectorAll('button');
+    update.onclick=()=>{
+      if(S.tab==='quiz'){hint.querySelector('span').textContent='Заверши или сохрани тест перед обновлением';return;}
+      if(document.querySelector('.ov')){hint.querySelector('span').textContent='Сохрани изменения и закрой окно перед обновлением';return;}
+      const u=new URL('/' ,location.origin);
+      if(S.me&&S.tab)u.searchParams.set('go',S.tab);
+      u.searchParams.set('refresh',Date.now().toString());
+      location.assign(u.href);
+    };
+    dismiss.onclick=()=>hint.remove();
+    document.body.append(hint);
+  });
 }
 function openLink(l){if(!l)return;if(l==='alert'){window.alertCheck&&alertCheck();return}if(String(l).startsWith('checkin:'))return openBell();if(String(l).startsWith('rot:')){S.day=l.slice(4);go('rot')}else go(l)}
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go&&S.me)openLink(e.data.go)});

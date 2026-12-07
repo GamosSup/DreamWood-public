@@ -1,31 +1,61 @@
-const C='dw-v202';
-const PREWARM=['./','index.html','styles.css?v=202','app.js?v=202','dgx.js?v=202','attract.js?v=202','ext1.js?v=202','ext2.js?v=202','ext3.js?v=202','ext4.js?v=202','myfiles.js?v=202','today.js?v=202','roted.js?v=202','xlsx.js?v=202','stickers/logo.webp','stickers/acorn.svg','stickers/balloon.svg','stickers/butterfly.svg','stickers/cherry.svg','stickers/cupcake.svg','stickers/drum.svg','stickers/flower.svg','stickers/leaf.svg','stickers/moon.svg','stickers/mushroom.svg','stickers/paw.svg','stickers/pumpkin.svg','stickers/rainbow.svg','stickers/snow.svg','stickers/star.svg','stickers/sun.svg','stickers/umbrella.svg','stickers/drop.svg','stickers/mountain.svg','stickers/wind.svg','stickers/city.svg','stickers/dome.svg','stickers/mascot-hi.webp','stickers/mascot-balloon.webp','stickers/pushok.webp','stickers/sunglasses.webp','stickers/cloud.webp','stickers/tree.webp','stickers/smile.webp','stickers/sparkle.webp','stickers/burst.webp','stickers/bird.webp','stickers/heart.webp','stickers/thumb.webp','stickers/gold/mentor.webp','stickers/gold/gem-1.svg','stickers/gold/gem-2.svg','stickers/gold/gem-3.svg','stickers/gold/gem-4.svg','stickers/gold/gem-5.svg','stickers/gold/gem-6.svg','stickers/gold/gem-7.svg','stickers/gold/gem-8.svg','stickers/gold/gem-9.svg','rep.js?v=202','plan.js?v=202','grow.js?v=202','pet.js?v=202','game.js?v=202','gacha.js?v=202','gacha2.js?v=202','gacha3.js?v=202','gacha4.js?v=202','companion.js?v=202','prof.js?v=202','pet25d.js?v=202','gold.js?v=202','brief.js?v=202','fx.js?v=202','qc.js?v=202','push.js?v=202','tour.js?v=202','personnel.js?v=202','admissions.js?v=202','daily_manager.js?v=202','handover.js?v=202','animation_staging.js?v=202','animation_home.js?v=202','animation_shell.js?v=202','animation_requests.js?v=202','animation_posts.js?v=202','animation_team.js?v=202','animation_personnel.js?v=202','animation_pet.js?v=202','animation_gacha.js?v=202','animation_knowledge.js?v=202','animation_photo.js?v=202','world.js?v=202','competitors.js?v=202','pet_world.js?v=202','replacement.js?v=202','config.js?v=202','logo.js?v=202','quiz.js?v=202','stickers/laguna-landscape.webp','laguna.css?v=202','laguna.js?v=202','manifest.webmanifest','icons/icon.svg'];
+const C='dw-v203';
+const PREWARM=['./','index.html','styles.css?v=203','app.js?v=203','dgx.js?v=203','attract.js?v=203','ext1.js?v=203','ext2.js?v=203','ext3.js?v=203','ext4.js?v=203','myfiles.js?v=203','today.js?v=203','roted.js?v=203','xlsx.js?v=203','stickers/logo.webp','stickers/acorn.svg','stickers/balloon.svg','stickers/butterfly.svg','stickers/cherry.svg','stickers/cupcake.svg','stickers/drum.svg','stickers/flower.svg','stickers/leaf.svg','stickers/moon.svg','stickers/mushroom.svg','stickers/paw.svg','stickers/pumpkin.svg','stickers/rainbow.svg','stickers/snow.svg','stickers/star.svg','stickers/sun.svg','stickers/umbrella.svg','stickers/drop.svg','stickers/mountain.svg','stickers/wind.svg','stickers/city.svg','stickers/dome.svg','stickers/mascot-hi.webp','stickers/mascot-balloon.webp','stickers/pushok.webp','stickers/sunglasses.webp','stickers/cloud.webp','stickers/tree.webp','stickers/smile.webp','stickers/sparkle.webp','stickers/burst.webp','stickers/bird.webp','stickers/heart.webp','stickers/thumb.webp','stickers/gold/mentor.webp','stickers/gold/gem-1.svg','stickers/gold/gem-2.svg','stickers/gold/gem-3.svg','stickers/gold/gem-4.svg','stickers/gold/gem-5.svg','stickers/gold/gem-6.svg','stickers/gold/gem-7.svg','stickers/gold/gem-8.svg','stickers/gold/gem-9.svg','rep.js?v=203','plan.js?v=203','grow.js?v=203','pet.js?v=203','game.js?v=203','gacha.js?v=203','gacha2.js?v=203','gacha3.js?v=203','gacha4.js?v=203','companion.js?v=203','prof.js?v=203','pet25d.js?v=203','gold.js?v=203','brief.js?v=203','fx.js?v=203','qc.js?v=203','push.js?v=203','tour.js?v=203','personnel.js?v=203','admissions.js?v=203','daily_manager.js?v=203','handover.js?v=203','animation_staging.js?v=203','animation_home.js?v=203','animation_shell.js?v=203','animation_requests.js?v=203','animation_posts.js?v=203','animation_team.js?v=203','animation_personnel.js?v=203','animation_pet.js?v=203','animation_gacha.js?v=203','animation_knowledge.js?v=203','animation_photo.js?v=203','world.js?v=203','competitors.js?v=203','pet_world.js?v=203','replacement.js?v=203','config.js?v=203','logo.js?v=203','quiz.js?v=203','stickers/laguna-landscape.webp','laguna.css?v=203','laguna.js?v=203','manifest.webmanifest','icons/icon.svg'];
+const BUILD=C.slice('dw-v'.length);
+const CORE=['styles.css','laguna.css','logo.js','config.js','app.js','quiz.js','laguna.js'];
+const scope=self.registration.scope;
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function warm(cache,url){
+  const key=new URL(url,scope).href;
+  if(!await cache.match(key))await cache.add(key);
+}
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const c=await caches.open(C);
-  // Сначала оболочка, затем небольшие порции: установка кэша не блокирует обычную загрузку страницы.
-  await c.addAll(PREWARM.slice(0,2));
-  for(let i=2;i<PREWARM.length;i+=4){
-    await Promise.allSettled(PREWARM.slice(i,i+4).map(async url=>{
-      if(!await c.match(url))await c.add(url);
-    }));
-  }
+  const root=new URL('./',scope).href;
+  const page=await fetch(root,{cache:'reload'});
+  if(!page.ok||!(await page.clone().text()).includes('app.js?v='+BUILD))throw new Error('Shell not ready');
+  await Promise.all([
+    c.put(root,page.clone()),c.put(new URL('index.html',scope).href,page),
+    ...CORE.map(name=>warm(c,name+'?v='+BUILD))
+  ]);
   await self.skipWaiting();
 })()));
-// Новая версия подхватывается при следующем открытии, не прерывая текущий тест перезагрузкой.
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(async ks=>{
-  await Promise.all(ks.filter(k=>/^dw-v\d+$/.test(k)&&k!==C).map(k=>caches.delete(k)));
+// Остальное загружается небольшими порциями уже после подключения новой версии.
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
   await self.clients.claim();
-})));
+  const old=(await caches.keys()).filter(k=>/^dw-v\d+$/.test(k)&&k!==C)
+    .sort((a,b)=>parseInt(b.slice(4),10)-parseInt(a.slice(4),10));
+  await Promise.all(old.slice(1).map(k=>caches.delete(k)));
+})()));
+let restWarm;
+async function warmRest(){
+  const c=await caches.open(C);
+  const rest=PREWARM.slice(2).filter(url=>!CORE.some(name=>url===name+'?v='+BUILD));
+  await pause(900);
+  for(let i=0;i<rest.length;i+=3){
+    await Promise.allSettled(rest.slice(i,i+3).map(url=>warm(c,url)));
+    await pause(100);
+  }
+}
+self.addEventListener('message',e=>{
+  if(e.data?.type!=='dw-warm')return;
+  if(!restWarm)restWarm=warmRest().catch(()=>{restWarm=null});
+  e.waitUntil(restWarm);
+});
 // Сначала свежая страница; при слабой связи доступна сохранённая копия.
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);
 if(q.method!=='GET'||u.origin!==location.origin||/^\/(api|sb)\//.test(u.pathname))return;
 e.respondWith((async()=>{
   const c=await caches.open(C),hit=await c.match(q,{ignoreSearch:q.mode==='navigate'});
   if(hit&&q.mode!=='navigate'&&/[?&]v=\d+/.test(u.search))return hit; // версионные файлы не меняются: отдаём сразу из памяти, без ожидания сети
-  const net=fetch(q).then(r=>{if(r&&r.ok){c.put(q,r.clone())}return r});
-  if(!hit)return q.mode==='navigate'?net.catch(async()=>await c.match('index.html')||Response.error()):net;
+  const fresh=q.mode==='navigate'&&u.searchParams.has('refresh');
+  const net=fetch(q,fresh?{cache:'reload'}:undefined).then(r=>{
+    if(r&&r.ok){c.put(q,r.clone()).catch(()=>{});return r;}
+    return hit&&r.status>=500?hit:r;
+  });
+  if(!hit)return q.mode==='navigate'?net.catch(async()=>await c.match(new URL('index.html',scope).href)||Response.error()):
+    net.catch(async()=>await caches.match(q)||Response.error());
   // На новом открытии даём свежей странице больше времени, но оставляем офлайн-копию.
-  const slow=new Promise(res=>setTimeout(()=>res(hit),q.mode==='navigate'?3400:1220));
+  const slow=new Promise(res=>setTimeout(()=>res(hit),fresh?6500:q.mode==='navigate'?3400:1220));
   e.waitUntil(net.catch(()=>{}));
   return Promise.race([net.catch(()=>hit),slow]);
 })())});

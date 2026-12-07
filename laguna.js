@@ -9,7 +9,7 @@
       ['rot','☔','План на дождь','Общий план во вкладке ротаций'],['ap','📨','Обращения','Заявки и происшествия']]],
     lag_learn:['Обучение','Знания для работы на смене',[
       ['quiz','📝','Тест на знание парка и курорта','15 вопросов о «Мрии», 15 о парке и 10 по сервису'],
-      ['quiz_review','📋','Проверка тестов','Отправленные работы и оценки'],['kb','📚','База знаний','Регламенты и инструкции'],
+      ['quiz_review','📋','Проверка тестов','Сводка, результаты и выгрузка Excel'],['kb','📚','База знаний','Регламенты и инструкции'],
       ['newbie','🌱','Первая неделя','Чек-лист и наставник']]]
   };
   const paths={today:'m3 11 9-7 9 7v9h-6v-6H9v6H3Z',lag_shift:'M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5',lag_park:'M5 10a7 7 0 1 1 14 0 7 7 0 1 1-14 0Zm2 11 5-11 5 11M5 10h14',lag_learn:'M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3Zm18 0h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7Z',more:'M5 6h14M5 12h14M5 18h14'};
@@ -34,6 +34,7 @@
       for(const b of nav.querySelectorAll('[data-tab="'+id+'"]'))b.hidden=!phase;
     }
     if(!was&&phase&&S.tab==='today')mountToday();
+    if(phase&&S.tab==='today')syncReviewLink();
     if(was!==phase)paintBadges();
   };
   window.dwLagunaActive=()=>phase;
@@ -57,6 +58,10 @@
       app.querySelectorAll('[data-lag-go]').forEach(x=>x.onclick=()=>go(x.dataset.lagGo));
     };
   }
+  function syncReviewLink(){
+    const b=app.querySelector('#lag-review-summary');
+    if(b)b.hidden=!flags.can_review;
+  }
   function mountToday(){
     if(!phase||S.tab!=='today'||app.querySelector('.lag-today')||!app.querySelector('.td-actions'))return;
     const h=app.querySelector(':scope > h1');
@@ -75,9 +80,12 @@
     if(rot&&!status)work.append(rot);
     const b=document.createElement('section');b.className='card pad col lag-today';
     b.innerHTML='<div class="col"><span class="lag-eyebrow">НОВЫЙ РАЗДЕЛ</span><h2>Тест на знание парка и курорта</h2><p>«Мрия», DreamWood и стандарты сервиса.</p>'+
-      '<button class="btn" type="button">Открыть обучение</button></div><img src="stickers/mascot-balloon.webp" alt="" width="90" height="90" decoding="async">';
-    b.querySelector('button').onclick=()=>go('lag_learn');
+      '<button class="btn" type="button" id="lag-review-summary" hidden>Сводка и выгрузка тестов</button>'+
+      '<button class="btn ghost" type="button" id="lag-open-learn">Открыть обучение</button></div><img src="stickers/mascot-balloon.webp" alt="" width="90" height="90" decoding="async">';
+    b.querySelector('#lag-open-learn').onclick=()=>go('lag_learn');
+    b.querySelector('#lag-review-summary').onclick=()=>{if(flags.can_review)go('quiz_review');};
     actions.append(b,quick);
+    syncReviewLink();
     const managed=['td_alert','td_brief'].map(id=>app.querySelector('#'+id)).filter(Boolean);
     if(managed.length){
       const tools=document.createElement('div');tools.className='lag-manager';tools.setAttribute('role','group');tools.setAttribute('aria-label','Действия руководителя');
