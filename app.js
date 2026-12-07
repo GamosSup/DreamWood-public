@@ -377,10 +377,22 @@ const bell=()=>`<button class="bell" aria-label="Уведомления" onclick
 
 // Фото профиля
 const avUrl=p=>p?sb.storage.from('avatars').getPublicUrl(p).data.publicUrl:'';
-const av=(p,sz=40)=>{const u=avUrl(p&&p.avatar_url);const nm=(p&&p.full_name||'?').trim();const ini=nm.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';
-  const el=u?`<img class="av" src="${esc(u)}" alt="" width="${sz}" height="${sz}" loading="lazy" style="width:${sz}px;height:${sz}px">`:`<span class="av ini" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.4)}px">${esc(ini)}</span>`;
+const av=(p,sz=40,header=false)=>{const u=avUrl(p&&p.avatar_url);const nm=(p&&p.full_name||'?').trim();const ini=nm.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';
+  const photoUrl=url=>url+(url.includes('?')?'&':'?')+'dw-header=1';
+  const fallback=u.startsWith(SB_PROXY+'/storage/v1/')?cfg.SUPABASE_URL+u.slice(SB_PROXY.length):'';
+  const el=u&&header?`<span class="av ini dw-head-avatar" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.4)}px"><span>${esc(ini)}</span><img src="${esc(photoUrl(u))}" ${fallback?`data-dw-avatar-fallback="${esc(photoUrl(fallback))}"`:''} alt="" width="${sz}" height="${sz}" loading="eager" decoding="async"></span>`:u?`<img class="av" src="${esc(u)}" alt="" width="${sz}" height="${sz}" loading="lazy" style="width:${sz}px;height:${sz}px">`:`<span class="av ini" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.4)}px">${esc(ini)}</span>`;
   const out=typeof gmFrame==='function'?gmFrame(p,el):el;
   return p&&p.id&&typeof p.id==='string'&&sz>=36?out.replace(/^<(\w+)/,'<$1 data-pid="'+p.id+'"'):out};
+document.addEventListener('load',e=>{
+  if(e.target.matches?.('.dw-head-avatar img')&&e.target.naturalWidth)e.target.classList.add('dw-avatar-loaded');
+},true);
+document.addEventListener('error',e=>{
+  const im=e.target;
+  if(!im.matches?.('.dw-head-avatar img'))return;
+  im.classList.remove('dw-avatar-loaded');
+  const fallback=im.dataset.dwAvatarFallback;
+  if(fallback){delete im.dataset.dwAvatarFallback;im.src=fallback;}
+},true);
 async function avResize(file,n=320){
   // createImageBitmap учитывает поворот из EXIF (фото с телефона не ложатся на бок); запасной путь через <img>
   let src,w,h,rel=()=>{};
@@ -422,7 +434,7 @@ function avChoose(){
   inp.click();
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.avcam,.gmav');if(b){e.preventDefault();avChoose()}});
-const head=(h,sub)=>S.me?.status==='pending'?`<button class="btn ghost" onclick="animationHome()">← В анимацию</button>${sub?`<div class="muted">${sub}</div>`:''}<h1>${h}</h1>`:`<div class="top"><div class="brand"><span class="lg">${dwLogo()}</span><div class="lag-brandcopy"><b class="lag-wordmark">DREAMWOOD</b><div class="hi">Привет, ${esc(firstName())}! 👋</div></div></div><div class="topr"><button class="avb" aria-label="Мой профиль" onclick="S.gmTab=null;go('game')">${av(S.me,40)}</button>${bell()}</div></div>${isAdmin()?`<div class="seg" aria-label="Выбор команды"><button data-department-go="park" class="${S.department==='animation'?'':'on'}">🎡 Дримвуд</button><button data-department-go="animation" class="${S.department==='animation'?'on':''}">🎭 Анимация</button></div>`:''}${S.offline?`<div class="banner" style="background:#E6CC8F;color:#3B2A35;font-size:14px">📴 Нет сети — показаны сохранённые данные (от ${new Date(S.offline).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}). Менять что-либо пока нельзя.</div>`:''}${sub?`<div class="muted">${sub}</div>`:''}<h1>${h}</h1>`;
+const head=(h,sub)=>S.me?.status==='pending'?`<button class="btn ghost" onclick="animationHome()">← В анимацию</button>${sub?`<div class="muted">${sub}</div>`:''}<h1>${h}</h1>`:`<div class="top"><div class="brand"><span class="lg">${dwLogo()}</span><div class="lag-brandcopy"><b class="lag-wordmark">DREAMWOOD</b><div class="hi">Привет, ${esc(firstName())}! 👋</div></div></div><div class="topr"><button class="avb" aria-label="Мой профиль" onclick="S.gmTab=null;go('game')">${av(S.me,40,true)}</button>${bell()}</div></div>${isAdmin()?`<div class="seg" aria-label="Выбор команды"><button data-department-go="park" class="${S.department==='animation'?'':'on'}">🎡 Дримвуд</button><button data-department-go="animation" class="${S.department==='animation'?'on':''}">🎭 Анимация</button></div>`:''}${S.offline?`<div class="banner" style="background:#E6CC8F;color:#3B2A35;font-size:14px">📴 Нет сети — показаны сохранённые данные (от ${new Date(S.offline).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}). Менять что-либо пока нельзя.</div>`:''}${sub?`<div class="muted">${sub}</div>`:''}<h1>${h}</h1>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-department-go]');if(b&&isAdmin())go(b.dataset.departmentGo==='animation'?'animation_admin':'today')});
 const NI={brief:'📣',ach:'🏅',mentor:'🌱',thanks:'💛',news:'📰',rotation:'🔄',afisha:'🎟️',signup:'🧑‍💼',task:'📋',request:'📨',incident:'🚨',shift:'💬',checkin:'☀️',repair:'🛠',feedback:'💡'};
 const ago=d=>{const m=Math.round((Date.now()-new Date(d))/6e4);return m<1?'только что':m<60?m+' мин назад':m<1440?Math.floor(m/60)+' ч назад':new Date(d).toLocaleDateString('ru',{day:'numeric',month:'short'})};

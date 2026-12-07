@@ -185,6 +185,36 @@
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
   }
 
+  function quizSummary(rows){
+    const people=new Set(rows.map(a=>a.id));
+    const scores=new Map();
+    for(const a of rows)if(a.reviewed_at&&Number.isFinite(a.score)){
+      scores.set(a.id,Math.max(a.score,scores.get(a.id)??0));
+    }
+    const average=scores.size?[...scores.values()].reduce((a,b)=>a+b,0)/scores.size:null;
+    const metric=(label,value)=>'<div class="qt-metric"><b>'+value+'</b><span>'+label+'</span></div>';
+    return '<div class="qt-summary"><h2>Сводка тестирования</h2><div class="qt-metrics">'+
+      metric('Сотрудников сдали',people.size)+metric('Работ получено',rows.length)+
+      metric('Работ на проверке',rows.filter(a=>!a.reviewed_at).length)+
+      metric('Средний балл',average===null?'—':average.toLocaleString('ru-RU',{maximumFractionDigits:1})+'/40')+
+      '</div>'+(average===null?'':'<p class="muted">Средний по лучшей проверенной попытке каждого сотрудника.</p>')+'</div>';
+  }
+  function growthHtml(report){
+    const first=report.works.filter(w=>w.attempt_no===1);
+    const group={mriya:'Мрия',park:'DreamWood',service:'MRS 001'};
+    const metrics=[...report.questions.multipleChoice.map(q=>{
+      const correct=first.filter(w=>w.answers?.[q.id]===q.correct).length;
+      return {q,correct,n:first.length};
+    }),...report.questions.written.map((q,i)=>{
+      const checked=first.filter(w=>typeof w.marks?.[i]==='boolean');
+      return {q,correct:checked.filter(w=>w.marks[i]).length,n:checked.length};
+    })].filter(a=>a.n>0&&a.correct<a.n)
+      .sort((a,b)=>a.correct/a.n-b.correct/b.n||b.n-a.n||a.q.id-b.q.id).slice(0,5);
+    if(!metrics.length)return '<p class="muted">Пока нет оценённых ответов с ошибками для этой сводки.</p>';
+    return '<p class="muted">Первые попытки. Письменные ответы без оценки не учитываются.</p><ol class="qt-growth-list">'+
+      metrics.map(({q,correct,n})=>'<li><span class="muted">'+html(group[q.section]||'DreamWood')+' · №'+Number(q.id)+'</span><br><b>'+
+        html(q.prompt)+'</b><br><span>Верно: '+correct+' из '+n+' ('+Math.round(correct*100/n)+'%)</span></li>').join('')+'</ol>';
+  }
   VIEWS.quiz_review=async()=> {
     const uid=S.me?.id, current=()=>S.tab==='quiz_review'&&S.me?.id===uid;
     const status=await sb.rpc('dw_quiz_meta');if(!current())return;
@@ -193,20 +223,46 @@
     if(!current())return;
     if(!meta.can_review){page(reviewTitle,frame('Работы и результаты доступны только владельцу теста.'));return;}
     const r=await sb.rpc('dw_quiz_reviews_v2');if(!current())return;
-    const rows=r.data||[];
-    page(reviewTitle,frame('<b>Работы сотрудников</b><p>'+(meta.started?(meta.open?'Приём до '+html(clock(meta.closes_at))+' по Москве.':'Приём завершён.'):'Прохождение ещё не открыто.')+'</p>'+
-      (meta.can_open?btn('qt-open','Открыть прохождение'):'')+btn('qt-export','Скачать отчёт Excel','btn ghost')+err)+frame((r.error?'Не удалось загрузить список.':rows.length?rows.map((row,i)=>
-        '<button type="button" class="btn ghost" data-qt-review="'+i+'">'+html(row.name||'Сотрудник')+' · '+(row.attempt_no===2?'Пересдача':'Попытка 1')+' · '+(row.reviewed_at?'Проверено '+row.score+'/40':'На проверке')+'</button>').join(''):'Отправленных работ пока нет.')));
+    const rows=Array.isArray(r.data)?r.data:[];
+    const reviewActions='<div class="qt-review-actions">'+btn('qt-export','Скачать отчёт Excel')+
+      btn('qt-growth','Зоны роста','btn ghost')+'</div>';
+    const brief=r.error?'<p class="muted">Не удалось загрузить список работ.</p>'+btn('qt-review-retry','Обновить список','btn ghost')
+       :quizSummary(rows);
+    page(reviewTitle,frame(brief+reviewActions+'<div id="qt-growth-view" hidden aria-live="polite"></div>'+
+      '<p class="muted">'+(meta.started?(meta.open?'Приём до '+html(clock(meta.closes_at))+' по Москве.':'Приём завершён.'):'Прохождение ещё не открыто.')+'</p>'+
+      (meta.can_open?btn('qt-open','Открыть прохождение'):'')+err)+frame('<b>Работы сотрудников</b>'+(r.error?'':rows.length?rows.map((row,i)=>
+        '<button type="button" class="btn ghost" data-qt-review="'+i+'">'+html(row.name||'Сотрудник')+' · '+(row.attempt_no===2?'Пересдача':'Попытка 1')+' · '+(row.reviewed_at?'Проверено '+row.score+'/40':'На проверке')+'</button>').join(''):'<p>Отправленных работ пока нет.</p>')));
+    bind('qt-review-retry',()=>go('quiz_review'));
+    let request;
+    const getReport=()=>{
+      if(!request)request=Promise.resolve(sb.rpc('dw_quiz_export')).then(report=>{
+        if(report.error||!report.data)throw Error('report');
+        return report.data;
+      }).catch(e=>{request=null;throw e;});
+      return request;
+    };
     bind('qt-export',async()=>{
       const button=by('qt-export');button.disabled=true;note('qt-msg','Готовлю Excel…');
       try{
-        const report=await sb.rpc('dw_quiz_export');
+        const report=await getReport();
         if(!current()||!meta.can_review||!button.isConnected)return;
-        if(report.error||!report.data)throw Error('export');
-        saveQuizExport(report.data);note('qt-msg','Отчёт скачан.');
+        saveQuizExport(report);note('qt-msg','Отчёт скачан.');
       }catch(_){if(current()&&button.isConnected)note('qt-msg','Не удалось выгрузить отчёт. Попробуй ещё раз.');}
       finally{if(button.isConnected)button.disabled=false;}
     });
+    bind('qt-growth',async()=>{
+      const button=by('qt-growth'),panel=by('qt-growth-view');
+      if(!panel.hidden){panel.hidden=true;button.setAttribute('aria-expanded','false');return;}
+      panel.hidden=false;button.setAttribute('aria-expanded','true');
+      button.disabled=true;panel.textContent='Считаю статистику…';
+      try{
+        const report=await getReport();
+        if(current()&&meta.can_review&&panel.isConnected)panel.innerHTML=growthHtml(report);
+      }catch(_){if(panel.isConnected){panel.hidden=true;button.setAttribute('aria-expanded','false');note('qt-msg','Не удалось открыть статистику. Попробуй ещё раз.');}}
+      finally{if(button.isConnected)button.disabled=false;}
+    });
+    by('qt-growth').setAttribute('aria-controls','qt-growth-view');
+    by('qt-growth').setAttribute('aria-expanded','false');
     bind('qt-open',async()=>{
       if(!confirm('Сотрудники смогут начать тест сразу. Открыть прохождение?'))return;
       by('qt-open').disabled=true;

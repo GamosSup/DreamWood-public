@@ -119,3 +119,17 @@ html[data-laguna="1"] .lag-tile small{font-size:.83rem;line-height:1.45}
 @media(max-width:359px){
  html[data-laguna="1"] body:not(.animation-mode) #nav button[data-tab="lag_learn"].mob{flex:1.2 1 0}
 }
+
+/* Фото шапки: не показываем пустой круг, если сеть не отдала изображение. */
+.dw-head-avatar{position:relative;overflow:hidden}
+.dw-head-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.dw-head-avatar img.dw-avatar-loaded{opacity:1}
+.qt-summary h2{margin:0 0 12px;font-size:clamp(20px,5.7vw,27px);line-height:1.15}
+.qt-summary p{margin:10px 0 0}
+.qt-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.qt-metric{display:flex;flex-direction:column;gap:3px;padding:10px;border:1px solid var(--ink);border-radius:13px}
+.qt-metric b{font-size:clamp(19px,5vw,25px);line-height:1.12}
+.qt-metric span{font-size:12px;line-height:1.25}
+.qt-review-actions{display:grid;grid-template-columns:1fr;gap:8px}
+.qt-growth-list{display:grid;gap:10px;padding-left:22px;line-height:1.4}
+@media(min-width:640px){.qt-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.qt-review-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
