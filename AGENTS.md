@@ -43,7 +43,7 @@
 
 `дата время · кто · версия · что сделано · файлы · статус (готово / в работе / нужна проверка)`
 
-- 11.12.2026 · Kimi (Hermes) · без версии (кандидат v204, база v203) · защита вывода от XSS (белый список стикеров благодарностей, проверка фона питомца по GM_BGS, экранирование bl.title), нейтрализация CSV-формул, единая московская дата parkToday, фикс гонки автосохранения пометки ротации и повтора сохранения «Лотка», контраст ошибок в тёмной теме (--danger-text), доступность и компактность экрана входа (main, skiplink, required, показ пароля, Enter, читаемые запасные адреса) · app.js, grow.js, today.js, prof.js, game.js, pet25d.js, ext1.js, animation_home.js, gold.js, roted.js, index.html, styles.css, tools/audit-regression.test.cjs · нужна проверка (ветка fix/audit-p0-p1, тесты 10/10, node --check и build-public.cjs пройдены; в main не отправлено)
+- 11.12.2026 · Kimi (Hermes) · v204 · защита вывода от XSS (белый список стикеров благодарностей, проверка фона питомца по GM_BGS, экранирование bl.title), нейтрализация CSV-формул, единая московская дата parkToday, фикс гонки автосохранения пометки ротации и повтора сохранения «Лотка», контраст ошибок в тёмной теме (--danger-text), доступность и компактность экрана входа (main, skiplink, required, показ пароля, Enter, читаемые запасные адреса) · app.js, grow.js, today.js, prof.js, game.js, pet25d.js, ext1.js, animation_home.js, gold.js, roted.js, index.html, styles.css, sw.js, tools/audit-regression.test.cjs · готово (тесты 10/10, node --check и build-public.cjs пройдены)
 
 - 07.12.2026 · Удот · v203 · быстрый переход к сводке на главной, ускорена установка обновления без принудительной перезагрузки · app.js, laguna.js, laguna.css, index.html, sw.js · готово
 
