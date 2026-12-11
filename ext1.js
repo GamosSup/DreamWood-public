@@ -34,8 +34,9 @@ async function ensurePeople(force){
   try{await peopleP}finally{peopleP=null}
 }
 function keepScroll(fn){const st=app.scrollTop;return Promise.resolve(fn()).then(()=>{app.scrollTop=st})}
+function csvSafeCell(v){const s=String(v??'');return /^[\s]*[=+\-@]/.test(s)?"'"+s:s}
 function downloadCSV(name,rows){
-  const q=v=>{v=String(v??'').replace(/"/g,'""');return /[;"\n]/.test(v)?'"'+v+'"':v};
+  const q=v=>{v=csvSafeCell(v).replace(/"/g,'""');return /[;"\n]/.test(v)?'"'+v+'"':v};
   const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 }

@@ -17,7 +17,7 @@ function animationPetHelper(cfg){
 async function animationTryEnter(){
  const r=await sb.from('animation_memberships').select('status').eq('user_id',S.uid).maybeSingle();
  if(r.error||r.data?.status!=='approved')return false;
- const day=new Date().toISOString().slice(0,10),check=await sb.rpc('animation_my_schedule',{p_from:day,p_to:day});
+ const day=parkToday(),check=await sb.rpc('animation_my_schedule',{p_from:day,p_to:day});
  if(check.error)return false;
  if(await animationRequireProfile())return true;
  await animationHome();return true;

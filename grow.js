@@ -13,6 +13,8 @@ const ONB_TPL=[
 ];
 const ONB_LINK={sch:'График',kb:'База знаний',set:'Настройки',rot:'Ротации',newbie:'Вопрос',contacts:'Контакты'};
 const THX_ST=['💛','🌟','🙌','🔥','🍀','🎈','🦄','🏅','🤝','☀️'];
+function safeThxSticker(s){return THX_ST.includes(s)?s:'💛'}
+window.safeThxSticker=safeThxSticker;
 const THX_PH=['Выручил(а) на смене','Помог(ла) с гостями','Классно провёл(а) мероприятие','Поддержал(а) в трудный момент','Научил(а) новому','Всегда с улыбкой'];
 const pplById=id=>(S.dg.people||[]).find(p=>p.id===id);
 const nameOf=id=>{const p=pplById(id);return p?shortName(p.full_name):'—'};
@@ -143,9 +145,9 @@ async function thanksView(){
   week.forEach(x=>cnt[x.to_user]=(cnt[x.to_user]||0)+1);
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3),toMe=rows.filter(x=>x.to_user===me).slice(0,3),mineWk=cnt[me]||0;
   h+=`<button class="btn" id="th_new">💛 Сказать спасибо коллеге</button>`;
-  if(toMe.length)h+=`<div class="card pad col" style="background:linear-gradient(120deg,#F5E2A8,#F3C29B);border:0;color:#3B2A35"><b>Тебе сказали спасибо${mineWk?' · за неделю: '+mineWk:''}</b>${toMe.map(x=>`<div>${x.sticker} <b>${gmName(nameOf(x.from_user),gmRowOf({id:x.from_user}),{lv:false})}:</b> ${esc(x.body)}</div>`).join('')}</div>`;
+  if(toMe.length)h+=`<div class="card pad col" style="background:linear-gradient(120deg,#F5E2A8,#F3C29B);border:0;color:#3B2A35"><b>Тебе сказали спасибо${mineWk?' · за неделю: '+mineWk:''}</b>${toMe.map(x=>`<div>${safeThxSticker(x.sticker)} <b>${gmName(nameOf(x.from_user),gmRowOf({id:x.from_user}),{lv:false})}:</b> ${esc(x.body)}</div>`).join('')}</div>`;
   if(top.length)h+=`<div class="card pad col"><div style="display:flex;gap:12px;align-items:center"><img src="stickers/mascot-balloon.webp" alt="" width="56" height="56"><div><b>🏆 Молодцы недели</b><div class="muted">Кому больше всего сказали спасибо за 7 дней</div></div></div>${top.map(([id,n],i)=>`<div class="otr"><span>${['🥇','🥈','🥉'][i]} <b>${gmName(nameOf(id),gmRowOf({id}))}</b></span><span class="pill" style="background:var(--gold)">${n} 💛</span></div>`).join('')}</div>`;
-  h+=`<div class="card pad col"><b>🧱 Стена</b>${rows.slice(0,40).map(x=>`<div class="shc" ${x.to_user===me?'style="background:var(--tab)"':''}><div style="display:flex;justify-content:space-between;gap:8px"><span>${x.sticker} <b>${esc(nameOf(x.from_user))}</b> → <b>${esc(nameOf(x.to_user))}</b></span>${x.from_user===me||isManager()?`<button class="x" data-td="${x.id}" aria-label="Удалить" style="width:28px;height:28px">✕</button>`:''}</div><div style="white-space:pre-wrap">${esc(x.body)}</div><div class="muted">${ago(x.created_at)}</div></div>`).join('')||dEmpty('thanks')}</div>`;
+  h+=`<div class="card pad col"><b>🧱 Стена</b>${rows.slice(0,40).map(x=>`<div class="shc" ${x.to_user===me?'style="background:var(--tab)"':''}><div style="display:flex;justify-content:space-between;gap:8px"><span>${safeThxSticker(x.sticker)} <b>${esc(nameOf(x.from_user))}</b> → <b>${esc(nameOf(x.to_user))}</b></span>${x.from_user===me||isManager()?`<button class="x" data-td="${x.id}" aria-label="Удалить" style="width:28px;height:28px">✕</button>`:''}</div><div style="white-space:pre-wrap">${esc(x.body)}</div><div class="muted">${ago(x.created_at)}</div></div>`).join('')||dEmpty('thanks')}</div>`;
   app.innerHTML=h;
   $('#th_new').onclick=()=>thanksSend();
   app.querySelectorAll('[data-td]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить благодарность?'))return;await sb.from('thanks').delete().eq('id',b.dataset.td);keepScroll(thanksView)});
@@ -166,7 +168,7 @@ function thanksSend(recipient=null,after=thanksView){
     box.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{f.st=b.dataset.st;box.querySelectorAll('[data-st]').forEach(z=>z.classList.toggle('on',z===b))});
     box.querySelector('#th_s').onclick=async e=>{const t=box.querySelector('#th_t').value.trim(),er=box.querySelector('#th_e');
       if(!f.to)return er.textContent='Выбери коллегу из списка';if(!t)return er.textContent='Напиши пару слов';
-      e.target.disabled=true;const r=await sb.from('thanks').insert({to_user:f.to,body:t,sticker:f.st});
+      e.target.disabled=true;const r=await sb.from('thanks').insert({to_user:f.to,body:t,sticker:safeThxSticker(f.st)});
       if(r.error){e.target.disabled=false;return er.textContent='Не получилось: '+r.error.message}
       dwParty();toast('💛 Спасибо отправлено!');if(window.dqFill)dqFill(true);close(false);after()};
   },()=>after());

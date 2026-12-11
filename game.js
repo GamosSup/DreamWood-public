@@ -112,6 +112,8 @@ function gmDef(a){ // a: {c,l} из выданных
 const GM_FRAMES=[['','Без рамки',null],['f_leaf','Росток','chk1'],['f_sky','Небо','day20'],['f_sun','Солнце','hab7'],['f_rose','Роза','thx10'],['f_gold','Золото','chk500'],['f_pass','Допуск','adm*'],['f_spark','Искры','chk1000'],['f_aurora','Северное сияние','got50'],['f_fire','Огненный ореол','chk3000'],['f_diamond','Алмазная','spec:admin_server']];
 const GM_NAMES=[['','Обычный',null],['n_green','Зелёный','hab1'],['n_blue','Синий','thx1'],['n_amber','Янтарный','day20'],['n_rose','Розовый','got10'],['n_grad','Градиент','chk500'],['n_shine','Блеск','chk1000'],['n_rainbow','Радужный','spec:admin_server']];
 const GM_BGS=[['','Без фона',null],['bg_forest','Осенний лес','week1'],['bg_water','Вода','ot1'],['bg_mount','Горы','day100'],['bg_sky','Небо с облаками','todo25'],['bg_dome','Купол','ment1'],['bg_night','Звёздная ночь','got50'],['bg_event','Праздничный','evt*'],['bg_meadow','Летний луг',null],['bg_sunset','Закат над парком',null],['bg_snow','Зимняя сказка',null],['bg_candy','Конфетная',null],['bg_deep','Глубина',null],['bg_aurora','Северное сияние',null],['bg_space','Космос',null],['bg_forest2','Волшебный лес',null]];
+function safeCosBg(bg){return GM_BGS.some(x=>x[0]===bg&&bg)?bg:'bg_meadow'}
+window.safeCosBg=safeCosBg;
 const GM_COSL={frame:['Рамка вокруг фото',GM_FRAMES],name:['Цвет имени',GM_NAMES],bg:['Фон за фото',GM_BGS]};
 
 // ---------- данные ----------
@@ -237,9 +239,9 @@ function gmAbout(row,own){
 }
 const gmStage=(row,sz=190,cfg)=>{
   if(typeof gmPet25DStage==='function')return gmPet25DStage(row,sz,cfg);
-  const c=row.cos||{},pn=(c.pname||'').trim(),bg=c.bg||'bg_meadow',ok=cfg||(typeof petCfg==='function'&&petCfg(row));
+  const c=row.cos||{},pn=(c.pname||'').trim(),bg=safeCosBg(c.bg),ok=cfg||(typeof petCfg==='function'&&petCfg(row));
   const inner=ok?gmPet(row,sz,{bg:'',...(cfg?{cfg}:{})})+(pn?`<div class="pnm">${esc(pn)}</div>`:''):`<img src="stickers/mascot-hi.webp" alt="" width="120" height="120" style="object-fit:contain">`;
-  return `<div class="pscene ${bg}" data-sc="${bg}">${typeof gmSceneDecor==='function'?gmSceneDecor(bg):''}<div class="pfloor"></div>${inner}</div>`;
+  return `<div class="pscene ${esc(bg)}" data-sc="${esc(bg)}">${typeof gmSceneDecor==='function'?gmSceneDecor(bg):''}<div class="pfloor"></div>${inner}</div>`;
 };
 function gmHero(row){
   const L=gmLv(row.xp),cos=gmCos(row);

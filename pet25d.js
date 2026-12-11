@@ -131,9 +131,9 @@ function gmPet25DPet(row,sz=190,cfg){
 }
 function gmPet25DStage(row,sz=190,cfg){
   const c=row.cos||{},pn=(c.pname||'').trim(),p=p25Cfg(row),own=typeof S!=='undefined'&&S.me&&row.id===S.me.id?' data-own="1"':'';
-  if(p.enabled===false){const bg=c.bg||'bg_meadow',inner=cfg||petCfg(row)?gmPet(row,sz,{bg:'',...(cfg?{cfg}:{})}):`<img src="stickers/mascot-hi.webp" alt="" width="120" height="120">`;return`<div class="pscene ${bg}" data-sc="${bg}"${own}>${typeof gmSceneDecor==='function'?gmSceneDecor(bg):''}<div class="pfloor"></div>${inner}${pn?`<div class="pnm">${esc(pn)}</div>`:''}</div>`}
-  const bg=c.bg||'bg_meadow',speed=Math.max(.1,+p.speed||.7),style=`--p25-depth:${p25Clamp(+p.depth||0,0,1.5)};--p25-cloud:${(14/speed).toFixed(2)}s;--p25-float:${(5/speed).toFixed(2)}s;--p25-sway:${(7/speed).toFixed(2)}s;--sx:${(+p.shift||0)*28}px;--sy:0px`;
-  return`<div class="pscene p25scene ${bg}${+p.speed<=0?' p25-stop':''}" data-sc="${bg}"${own} data-cfg="${esc(JSON.stringify(p))}" style="${style}">${p25Scene(bg,p)}<div class="p25-pet">${gmPet25DPet(row,sz,cfg)}</div>${pn?`<div class="pnm">${esc(pn)}</div>`:''}</div>`;
+  if(p.enabled===false){const bg=safeCosBg(c.bg),inner=cfg||petCfg(row)?gmPet(row,sz,{bg:'',...(cfg?{cfg}:{})}):`<img src="stickers/mascot-hi.webp" alt="" width="120" height="120">`;return`<div class="pscene ${esc(bg)}" data-sc="${esc(bg)}"${own}>${typeof gmSceneDecor==='function'?gmSceneDecor(bg):''}<div class="pfloor"></div>${inner}${pn?`<div class="pnm">${esc(pn)}</div>`:''}</div>`}
+  const bg=safeCosBg(c.bg),speed=Math.max(.1,+p.speed||.7),style=`--p25-depth:${p25Clamp(+p.depth||0,0,1.5)};--p25-cloud:${(14/speed).toFixed(2)}s;--p25-float:${(5/speed).toFixed(2)}s;--p25-sway:${(7/speed).toFixed(2)}s;--sx:${(+p.shift||0)*28}px;--sy:0px`;
+  return`<div class="pscene p25scene ${esc(bg)}${+p.speed<=0?' p25-stop':''}" data-sc="${esc(bg)}"${own} data-cfg="${esc(JSON.stringify(p))}" style="${style}">${p25Scene(bg,p)}<div class="p25-pet">${gmPet25DPet(row,sz,cfg)}</div>${pn?`<div class="pnm">${esc(pn)}</div>`:''}</div>`;
 }
 function p25Apply(el,cfg){const speed=Math.max(.1,+cfg.speed||.7);el.style.setProperty('--p25-depth',p25Clamp(+cfg.depth||0,0,1.5));el.style.setProperty('--p25-cloud',(14/speed)+'s');el.style.setProperty('--p25-float',(5/speed)+'s');el.style.setProperty('--p25-sway',(7/speed)+'s');el.style.setProperty('--sx',(+cfg.shift||0)*28+'px');el.classList.toggle('p25-stop',+cfg.speed<=0);el.dataset.cfg=JSON.stringify(cfg)}
 function gmPet25DScan(root=document){

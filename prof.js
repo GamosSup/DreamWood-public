@@ -25,7 +25,7 @@ async function gmFillThanks(){
     const r=await sb.from('thanks').select('id,sticker,body,from_user,created_at').eq('to_user',id).order('created_at',{ascending:false}).limit(30);
     if(r.error){el.innerHTML='<b>💛 Благодарности</b><div class="muted">Пока не получилось загрузить</div>';continue}
     const L=r.data||[],nm=u=>{const p=S.gm&&S.gm.by[u];return p?esc(shortName(p.full_name||'')):'Коллега'};
-    el.innerHTML=`<b>💛 Благодарности${L.length?` · ${L.length}`:''}</b>`+(L.length?L.slice(0,6).map(x=>`<div class="shc"><span>${x.sticker||'💛'} <b>${nm(x.from_user)}</b></span><div>${esc(x.body)}</div></div>`).join('')+(L.length>6?`<div class="muted">и ещё ${L.length-6}</div>`:''):'<div class="muted">Пока никто не сказал спасибо. Скажи первым ты, и тебе скажут</div>');
+    el.innerHTML=`<b>💛 Благодарности${L.length?` · ${L.length}`:''}</b>`+(L.length?L.slice(0,6).map(x=>`<div class="shc"><span>${safeThxSticker(x.sticker)} <b>${nm(x.from_user)}</b></span><div>${esc(x.body)}</div></div>`).join('')+(L.length>6?`<div class="muted">и ещё ${L.length-6}</div>`:''):'<div class="muted">Пока никто не сказал спасибо. Скажи первым ты, и тебе скажут</div>');
   }
 }
 function gmProfile(id){

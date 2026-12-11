@@ -115,6 +115,9 @@ const STEPC={'Шахта':'#BCC8D6','Джипы':'#B7CFC4','Карусель':'#
 const brkBg=t=>t.startsWith('Ос')||t.startsWith('Пс')?'#F3C29B':t.startsWith('О')?'#F5E2A8':'#CFE0EE';
 const TEAMS=[['R','Рейнджеры','#C9D4B0'],['K','Хранители','#B7CFC4'],['M','Метрополис','#E4B5A3'],['W','Если дождь','#7E98AE']];
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const DW_MSK_FMT=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'});
+function parkToday(){return DW_MSK_FMT.format(new Date())}
+window.parkToday=parkToday;
 const isManager=()=>S.me?.role==='manager'||S.me?.role==='admin';
 const isAdmin=()=>S.me?.role==='admin';
 const isLead=()=>S.me?.role==='lead';
@@ -220,9 +223,9 @@ function authView(mode,err,ok){
   if(window.animationShellHide)animationShellHide();nav.hidden=true;const reg=mode==='up';
   // оболочка (логотип, заголовок и переключатель «Вход / Регистрация») рисуется один раз; при переключении меняется только форма — страница не перезагружается
   if(!$('#authform')){
-    app.innerHTML=`<div style="margin-top:24px"><div class="authhd"><span class="alogo">${dwLogo({big:1})}</span><img class="amas" src="stickers/mascot-hi.webp" alt=""></div><h1>Добро пожаловать в команду!</h1><p class="muted">Всё, что нужно для работы, общения и новых идей — в одном месте.</p></div>
+    app.innerHTML=`<div class="authhero"><div class="authhd"><span class="alogo">${dwLogo({big:1})}</span><img class="amas" src="stickers/mascot-hi.webp" alt=""></div><h1>Добро пожаловать в команду!</h1><p class="muted">Всё, что нужно для работы, общения и новых идей — в одном месте.</p></div>
     <div class="seg"><button id="tin">Вход</button><button id="tup">Регистрация</button></div>
-    <div id="authform"></div>`;
+    <form id="authform" novalidate></form>`;
     $('#tin').onclick=()=>authView('in');$('#tup').onclick=()=>authView('up');
   }
   const was=$('#authform').dataset.mode,keep={};
@@ -231,16 +234,19 @@ function authView(mode,err,ok){
   const box=$('#authform');box.dataset.mode=mode;
   box.innerHTML=`${reg?`<div class="two"><label>Имя<input id="fn" autocomplete="given-name" placeholder="Имя"></label><label>Фамилия<input id="ln" autocomplete="family-name" placeholder="Фамилия"></label></div>
   <label>Команда<select id="department"><option value="park">Парк Дримвуд</option><option value="animation">Анимация отеля</option></select></label>`:''}
-  <label>${reg?'Телефон (это твой логин)':'Телефон'}<input id="ph" type="tel" autocomplete="${reg?'tel':'username'}" placeholder="+7 978 123-45-67"></label>
+  <label>${reg?'Телефон (это твой логин)':'Телефон'}<input id="ph" type="tel" inputmode="tel" required autocomplete="${reg?'tel':'username'}" placeholder="+7 978 123-45-67"></label>
   ${reg?'<label>Почта (необязательно)<input id="em" type="email" autocomplete="email" placeholder="name@company.ru"></label>':''}
-  <label>Пароль${reg?' (придумай сам, не короче 6 знаков)':''}<input id="pw" type="password" autocomplete="${reg?'new-password':'current-password'}"></label>
-  <div class="err">${esc(err||'')}</div>${ok?`<div class="card pad" style="background:var(--sage)">${esc(ok)}</div>`:''}
+  <label>Пароль${reg?' (придумай сам, не короче 6 знаков)':''}<span class="pwwrap"><input id="pw" type="password" required autocomplete="${reg?'new-password':'current-password'}"><button type="button" class="pwshow" id="pw-show" aria-label="Показать пароль" aria-pressed="false">👁</button></span></label>
+  <div class="err" role="alert">${esc(err||'')}</div>${ok?`<div class="card pad" role="status" style="background:var(--sage)">${esc(ok)}</div>`:''}
   <button class="btn" id="go">${reg?'Отправить заявку':'Войти в приключение'}</button>
-  <div class="muted" style="text-align:center">Не открывается или не входит? <a href="/diag">Проверить связь</a>${(cfg.ORIGINS||[]).filter(o=>o!==location.origin).map(o=>` · <a href="${o}">запасной адрес</a>`).join('')}</div>
+  <div class="muted authhelp">Не открывается или не входит? <a href="/diag">Проверить связь</a>${(cfg.ORIGINS||[]).filter(o=>o!==location.origin).map(o=>{let h=o;try{h=new URL(o).hostname}catch(e){}return ` <span class="nw" aria-hidden="true">·</span> <a href="${esc(o)}" aria-label="Открыть запасной адрес ${esc(h)}">${esc(h)}</a>`}).join('')}</div>
   ${reg?'<div class="muted">Номер телефона — твой логин, почта не обязательна и нужна только для связи: мы ничего на неё не отправляем. Руководитель подтвердит доступ. Пароль знаешь только ты.</div>':'<div class="muted">Нет аккаунта? Открой «Регистрацию»: руководитель подтвердит заявку. Забыл пароль — напиши руководителю, он задаст новый.</div>'}`;
   // введённое не пропадает при переключении и при ошибке (кроме пароля)
   Object.entries(keep).forEach(([i,v])=>{const el=document.getElementById(i);if(el)el.value=v});
   if(was&&was!==mode){box.classList.remove('swap');void box.offsetWidth;box.classList.add('swap')}
+  const pw=$('#pw'),pwShow=$('#pw-show');
+  pwShow.onclick=()=>{const show=pw.type==='password';pw.type=show?'text':'password';pwShow.setAttribute('aria-pressed',String(show));pwShow.setAttribute('aria-label',show?'Скрыть пароль':'Показать пароль');pw.focus()};
+  $('#authform').onsubmit=e=>{e.preventDefault();$('#go').click()};
   $('#go').onclick=async()=>{
     const password=$('#pw').value,ph=normPhone($('#ph').value),email=$('#em')?.value.trim()||'';
     if(!ph)return authView(reg?'up':'in','Введи номер телефона полностью, например +7 978 123-45-67');
@@ -341,7 +347,7 @@ function refreshUnread(){
 async function refreshUnreadData(uid){
   if(S.me?.id!==uid)return;
   S.ruAt=Date.now();
-  const Q=p=>Promise.resolve(p).then(x=>x,e=>({error:e,data:null,count:0})),mgr=isManager(),td=iso(new Date());
+  const Q=p=>Promise.resolve(p).then(x=>x,e=>({error:e,data:null,count:0})),mgr=isManager(),td=parkToday();
   let ks=lsGet('dw_seen_kb');if(!ks){ks=new Date().toISOString();lsSet('dw_seen_kb',ks);S.kbNew=0;ks=null}
   // все независимые запросы идут одновременно (раньше шли цепочкой — это были лишние секунды на каждом переходе)
   const [n,r,p,dq,rq,fx,kq,mq,dmq,animApproved]=await Promise.all([
@@ -460,9 +466,9 @@ async function openBell(){
   try{if(isAdmin()){const ma=await sb.from('mood_alerts').select('id,who,day,created_at,read_at').gte('created_at',new Date(Date.now()-7*864e5).toISOString()).order('created_at',{ascending:false}).limit(30);
     if(!ma.error){moodIds=(ma.data||[]).filter(x=>!x.read_at).map(x=>x.id);moodH=(ma.data||[]).map(x=>`<div class="nt ${x.read_at?'':'new'}" style="border-left:6px solid #E8B4B8"><div class="ni">😞</div><div class="nb"><b>${esc(x.who)}: настроение «Тяжело»</b>${x.read_at?'':'<span class="newb">новое</span>'}<div class="nbody">Отмечено ${new Date(x.created_at).toLocaleString('ru',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}. Поддержите сотрудника лично.</div></div></div>`).join('')}}}catch(e){}
   const [pinsH,n,r,ckq]=await Promise.all([bellPins(),sb.from('notifications').select('*').order('created_at',{ascending:false}).limit(50),sb.from('notif_reads').select('notif_id').eq('user_id',S.me.id),sb.from('checkins').select('day,at').eq('user_id',S.me.id).order('day',{ascending:false}).limit(40)]);
-  const cks=new Map((ckq.data||[]).map(c=>[c.day,c.at])),todayIso=iso(new Date()),tm=t=>new Date(t).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
+  const cks=new Map((ckq.data||[]).map(c=>[c.day,c.at])),todayIso=parkToday(),tm=t=>new Date(t).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
   const seen=new Set((r.data||[]).map(x=>x.notif_id)),clr=lsGet('dw_nclear'),clt=clr?new Date(clr).getTime():0,list=(n.data||[]).filter(x=>new Date(x.created_at).getTime()>clt);
-  const ov=document.createElement('div');ov.className='ov';ov.innerHTML=`<div class="sheet"><div class="sh"><button class="x" id="bk" aria-label="Назад">←</button><b>Уведомления</b>${list.length?'<button class="x" id="ncl" style="width:auto;padding:0 12px;font-size:13px;font-weight:700">Очистить</button>':'<span></span>'}</div><div class="sb">${pinsH}${moodH}${(S.due||[]).map(t=>{const od=t.deadline<iso(new Date()),td=t.deadline===iso(new Date());return `<div class="nt new" style="border-left:6px solid ${od?'#E08A7A':'#E6CC8F'}"><div class="ni">⏰</div><div class="nb"><b>${od?'Просрочена':td?'Срок сегодня':'Срок завтра'}: ${esc(t.title)}</b><div class="muted" style="margin-top:4px">📅 ${dgFmt(t.deadline)} · <a href="#" class="lnk" data-l="dg">открыть доску</a></div></div></div>`}).join('')}${list.map(x=>{if(x.kind==='checkin'){const day=String(x.link||'').slice(8),ck=cks.get(day),pend=!ck&&day===todayIso;return `<div class="nt ckn ${ck?'done':pend?'pend':'miss'}" data-id="${x.id}" ${pend?'data-ck="1"':''}><div class="ni">${ck?'✅':'☀️'}</div><div class="nb"><b>${ck?'Выход на смену подтверждён':pend?'Ты сегодня на смене?':'Выход не подтверждён'}</b>${seen.has(x.id)||pend?'':'<span class="newb">новое</span>'}<div class="nbody">${ck?'Подтверждено в '+tm(ck):pend?'Нажми на это сообщение, чтобы подтвердить.':dayLabel(day)}</div><div class="muted" style="margin-top:4px">${ago(x.created_at)}</div></div></div>`}
+  const ov=document.createElement('div');ov.className='ov';ov.innerHTML=`<div class="sheet"><div class="sh"><button class="x" id="bk" aria-label="Назад">←</button><b>Уведомления</b>${list.length?'<button class="x" id="ncl" style="width:auto;padding:0 12px;font-size:13px;font-weight:700">Очистить</button>':'<span></span>'}</div><div class="sb">${pinsH}${moodH}${(S.due||[]).map(t=>{const od=t.deadline<parkToday(),td=t.deadline===parkToday();return `<div class="nt new" style="border-left:6px solid ${od?'#E08A7A':'#E6CC8F'}"><div class="ni">⏰</div><div class="nb"><b>${od?'Просрочена':td?'Срок сегодня':'Срок завтра'}: ${esc(t.title)}</b><div class="muted" style="margin-top:4px">📅 ${dgFmt(t.deadline)} · <a href="#" class="lnk" data-l="dg">открыть доску</a></div></div></div>`}).join('')}${list.map(x=>{if(x.kind==='checkin'){const day=String(x.link||'').slice(8),ck=cks.get(day),pend=!ck&&day===todayIso;return `<div class="nt ckn ${ck?'done':pend?'pend':'miss'}" data-id="${x.id}" ${pend?'data-ck="1"':''}><div class="ni">${ck?'✅':'☀️'}</div><div class="nb"><b>${ck?'Выход на смену подтверждён':pend?'Ты сегодня на смене?':'Выход не подтверждён'}</b>${seen.has(x.id)||pend?'':'<span class="newb">новое</span>'}<div class="nbody">${ck?'Подтверждено в '+tm(ck):pend?'Нажми на это сообщение, чтобы подтвердить.':dayLabel(day)}</div><div class="muted" style="margin-top:4px">${ago(x.created_at)}</div></div></div>`}
     const lg=(x.body||'').length>160;return `<div class="nt ${seen.has(x.id)?'':'new'}" data-id="${x.id}"><div class="ni">${NI[x.kind]||'🔔'}</div><div class="nb"><b>${esc(x.title)}</b>${seen.has(x.id)?'':'<span class="newb">новое</span>'}<div class="nbody ${lg?'cl':''}">${esc(x.body||'')}</div><div class="muted" style="margin-top:4px">${ago(x.created_at)}${lg?' · <a href="#" class="more">читать полностью</a>':''}${x.link?` · <a href="#" class="lnk" data-l="${esc(x.link)}">открыть</a>`:''}</div></div></div>`}).join('')||'<div class="muted" style="padding:20px">Пока ничего нового</div>'}</div></div>`;
   document.body.appendChild(ov);document.body.style.overflow='hidden';
   if(moodIds.length){sb.from('mood_alerts').update({read_at:new Date().toISOString()}).in('id',moodIds).then(()=>{S.moodN=0;paintBell()},()=>{})}
@@ -502,7 +508,7 @@ function zoneCard(zone,blocks,c){
   let h=`<div class="card zcard" style="--c:${c}"><div class="zh" style="background:${c}">${esc(zone)}</div>`;
   blocks.forEach(bl=>{
     const [a,b]=bl.range;
-    h+=`<div class="zb"><div class="zt">🕑 ${bl.title}</div>`;
+    h+=`<div class="zb"><div class="zt">🕑 ${esc(bl.title)}</div>`;
     if(bl.steps?.length){
       h+=`<div class="muted">${esc(bl.people.map(p=>p.name).join(', '))} — меняет обеды</div><div class="bar">${(()=>{let cur=a;return bl.steps.map(x=>{const r=parseRange(x[0]);const gap=r[0]>cur+0.01?`<div style="width:${(r[0]-cur)/(b-a)*100}%;background:transparent"></div>`:'';cur=r[1];return gap+`<div style="width:${(r[1]-r[0])/(b-a)*100}%;background:${STEPC[x[1]]||'#eee'}" title="${esc(x[0]+' '+x[1])}">${r[1]-r[0]>=1?esc(x[1].split(' ')[0]):''}</div>`}).join('')})()}</div>${axis(a,b)}
       <div class="steps">${bl.steps.map(x=>`<b>${esc(x[0])}</b><span><span class="pill" style="background:${STEPC[x[1]]||'#eee'}">${esc(x[1])}</span></span>`).join('')}</div>`;

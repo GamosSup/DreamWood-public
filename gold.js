@@ -133,8 +133,16 @@ function goldFloat(x,y,text,kind){const box=$('#gp_falls');if(!box)return;const 
 function goldBurst(x,y){const box=$('#gp_falls');if(!box)return;for(let i=0;i<7;i++){const e=document.createElement('i');e.className='gp-catch-burst';e.style.left=x+'px';e.style.top=y+'px';e.style.setProperty('--a',(i*51)+'deg');box.appendChild(e);setTimeout(()=>e.remove(),600)}}
 async function goldFinish(){
  const R=GOLD.run;if(!R||R.finished)return;R.finished=true;cancelAnimationFrame(R.raf);GOLD.loading=true;
- try{const r=await sb.rpc('gold_finish',{p_run:R.id,p_score:R.score,p_gems:R.gems});if(r.error)throw r.error;GOLD.st=r.data;const bestCombo=R.bestCombo;GOLD.run=null;goldResult(r.data,bestCombo)}
- catch(e){GOLD.loading=false;R.finished=false;R.time=5;R.last=performance.now();toast('Результат не сохранился, продолжаем: '+(e.message||e),3000);R.raf=requestAnimationFrame(goldTick);return}finally{GOLD.loading=false}
+ const payload=Object.freeze({p_run:R.id,p_score:R.score,p_gems:R.gems});
+ try{const r=await sb.rpc('gold_finish',payload);if(r.error)throw r.error;GOLD.st=r.data;const bestCombo=R.bestCombo;GOLD.run=null;goldResult(r.data,bestCombo)}
+ catch(e){
+  GOLD.loading=false;GOLD.run=null;
+  const box=$('#gold_app');
+  if(box){box.innerHTML=`<div class="card pad col"><b>Не удалось сохранить результат</b><p class="muted">Проверь связь. Очки (${payload.p_score}) сохранены в этом запросе и не будут начислены дважды.</p><button class="btn" id="gp_retry_save">Повторить сохранение</button><button class="btn ghost" id="gp_leave_save">Вернуться к питомцу</button></div>`;
+   $('#gp_retry_save').onclick=async ev=>{ev.target.disabled=true;GOLD.run={...R,id:payload.p_run,score:payload.p_score,gems:payload.p_gems,finished:false};try{await goldFinish()}finally{if(ev.target.isConnected)ev.target.disabled=false}};
+   $('#gp_leave_save').onclick=()=>{GOLD.tab='care';goldPaint()};
+  }else toast('Результат не сохранился: '+(e.message||e),3000);
+ }finally{GOLD.loading=false}
 }
 function goldResult(d,bestCombo=0){
  const box=$('#gold_app');if(!box)return;const fresh=(d.newach||[]).map(goldAchDef);

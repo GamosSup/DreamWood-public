@@ -63,8 +63,10 @@ async function rotView(){
   h+=`<div class="card pad col"><b>📝 Моя пометка к этому дню</b><div class="muted">Видишь только ты.</div><textarea id="rn_t" placeholder="Например: взять рацию, поменяться с коллегой обедом…">${esc(nt.data?.note||'')}</textarea><div class="muted" id="rn_s"></div></div>`;
   app.innerHTML=h;bindRot(rot);bindAreas(app);
   const ri=$('#rimg');if(ri){const im=ri.querySelector('img');ri.addEventListener('click',()=>rotZoom(im.currentSrc||rsrc));if(rcloud){im.onerror=()=>{if(im.dataset.reserve){ri.remove();return}im.dataset.reserve='1';im.src=rcloud};if(im.complete&&!im.naturalWidth)im.onerror()}}
-  let tm;const sv=async()=>{const r=await sb.from('rot_notes').upsert({day:S.day,note:$('#rn_t').value});$('#rn_s').textContent=r.error?'Не сохранилось: '+r.error.message:'Сохранено ✓'};
-  $('#rn_t').oninput=()=>{$('#rn_s').textContent='…';clearTimeout(tm);tm=setTimeout(sv,900)};$('#rn_t').onblur=()=>{clearTimeout(tm);sv()};
+  const day=S.day,ta=$('#rn_t'),st=$('#rn_s');
+  clearTimeout(window._rotNoteTm);
+  const sv=async()=>{if(!ta.isConnected)return;const r=await sb.from('rot_notes').upsert({day,note:ta.value});if(st.isConnected)st.textContent=r.error?'Не сохранилось: '+r.error.message:'Сохранено ✓'};
+  ta.oninput=()=>{st.textContent='…';clearTimeout(window._rotNoteTm);window._rotNoteTm=setTimeout(sv,900)};ta.onblur=()=>{clearTimeout(window._rotNoteTm);sv()};
 }
 function myShift(rot){
   const res=[],rk=S.rname?nameKey(S.rname):null,full=norm(S.me.full_name||'');
