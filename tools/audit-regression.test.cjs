@@ -123,3 +123,43 @@ test('Доступность входа: main-лендмарк, required, пок
   assert.ok(/id="pw-show"/.test(auth), 'нет кнопки показа пароля');
   assert.ok(!/>запасной адрес<\/a>/.test(auth), 'остались одинаковые ссылки «запасной адрес»');
 });
+
+test('Дизайн: кнопки удаления не используют тёмно-красный #9b2c2c inline', () => {
+  for (const f of ['app.js', 'dgx.js', 'ext1.js', 'ext2.js', 'ext3.js', 'ext4.js', 'myfiles.js']) {
+    assert.ok(!/style="color:#9b2c2c/i.test(read(f)), `${f}: остался inline #9b2c2c`);
+  }
+  assert.ok(/\.btn\.ghost\.danger\{[^}]*var\(--danger-text\)/.test(read('styles.css')), 'нет стиля .btn.ghost.danger');
+});
+
+test('Устойчивость: аварийный экран при зависании загрузки index.html', () => {
+  const html = read('index.html');
+  assert.ok(/dw-boot-help/.test(html), 'нет блока аварийной помощи');
+  assert.ok(/12000/.test(html), 'нет таймаута watchdog');
+  assert.ok(/__dwReady/.test(html), 'watchdog не проверяет готовность приложения');
+  assert.ok(/__dwReady\s*=\s*true/.test(read('app.js')), 'app.js не выставляет __dwReady');
+});
+
+test('Идемпотентность: гача сохраняет незавершённый запрос и предлагает повтор', () => {
+  const src = read('gacha.js');
+  assert.ok(/dw_gx_pending/.test(src), 'нет сохранения незавершённой крутки');
+  assert.ok(/gxPending/.test(src), 'нет хелперов gxPending');
+  const fn = src.slice(src.indexOf('const pull=gold=>'), src.indexOf('paint();\n}\n\n// ---------- ежедневные'));
+  assert.ok(src.includes('const req=pending?pending.req:gxReq()'), 'крутка не переиспользует сохранённый req');
+});
+
+test('Анимация: сбой связи при проверке членства не показывает «Ждём подтверждения»', () => {
+  const src = read('animation_home.js');
+  const fn = src.slice(src.indexOf('async function animationTryEnter'), src.indexOf('async function animationHome'));
+  assert.ok(/if\(r\.error\)\{[\s\S]*__dwReady\s*=\s*true/.test(fn), 'ошибка членства не показывает экран повтора');
+});
+
+test('Сервер и a11y: секрет /api/push, _headers в сборке и закрытие окон по Escape', () => {
+  const push = read('functions/api/push.js');
+  assert.ok(/PUSH_TRIGGER_SECRET/.test(push) && /x-push-secret/.test(push), 'push не поддерживает секрет триггера');
+  assert.ok(/65536/.test(push), 'push без лимита размера тела');
+  const headers = read('_headers');
+  assert.ok(/X-Content-Type-Options:\s*nosniff/.test(headers), 'нет nosniff в _headers');
+  assert.ok(/frame-ancestors/.test(headers), 'нет защиты от встраивания в _headers');
+  assert.ok(/_headers/.test(read('tools/build-public.cjs')), 'build-public не копирует _headers');
+  assert.ok(/e\.key==='Escape'/.test(read('app.js')), 'app.js не закрывает оверлеи по Escape');
+});

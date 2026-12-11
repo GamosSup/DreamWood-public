@@ -16,7 +16,14 @@ function animationPetHelper(cfg){
 }
 async function animationTryEnter(){
  const r=await sb.from('animation_memberships').select('status').eq('user_id',S.uid).maybeSingle();
- if(r.error||r.data?.status!=='approved')return false;
+ if(r.error){
+  window.__dwReady = true;
+  nav.hidden=true;
+  app.innerHTML=`<div style="margin-top:30px"><div style="font-size:52px">📡</div><h1>Нет связи с сервером</h1><p class="muted">Не удалось проверить доступ к разделу анимации. Проверь интернет и попробуй ещё раз.</p><button class="btn" id="anim_retry">Повторить</button><p class="muted" style="margin-top:12px">Если адрес долго не открывается, попробуй <a href="https://dreamwod.ru">dreamwod.ru</a> или <a href="https://shubalovesyou.ru">shubalovesyou.ru</a>.</p></div>`;
+  app.querySelector('#anim_retry').onclick=()=>animationTryEnter();
+  return true;
+ }
+ if(r.data?.status!=='approved')return false;
  const day=parkToday(),check=await sb.rpc('animation_my_schedule',{p_from:day,p_to:day});
  if(check.error)return false;
  if(await animationRequireProfile())return true;

@@ -149,7 +149,7 @@ function dgxRecurring(){
       const when=x=>x.rule==='month'?`каждое ${x.dom}-е число`:(x.dows.length===7?'каждый день':x.dows.map(d=>DGX_DAYS[d-1]).join(', '));
       box.innerHTML=`<div class="muted">Задачи будут создаваться сами каждое утро (06:00) по расписанию — например, «Проверить зону перед открытием».</div>
       ${list.map(x=>`<div class="card pad col" style="${x.active?'':'opacity:.55'}"><b>${esc(x.title)}</b><div class="muted">${when(x)} · колонка «${esc(cols.find(k=>k.id===x.column_id)?.title||'?')}»${x.assignees.length?' · '+esc(x.assignees.map(pname).join(', ')):''}${x.items.length?' · чек-лист: '+x.items.length:''}</div>
-        <div class="two"><button class="btn ghost" data-rt="${x.id}" style="min-height:40px">${x.active?'Пауза':'Включить'}</button><button class="btn ghost" data-re="${x.id}" style="min-height:40px">Изменить</button><button class="btn ghost" data-rd="${x.id}" style="min-height:40px;color:#9b2c2c;border-color:#9b2c2c">×</button></div></div>`).join('')||'<div class="muted">Пока ничего нет.</div>'}
+        <div class="two"><button class="btn ghost" data-rt="${x.id}" style="min-height:40px">${x.active?'Пауза':'Включить'}</button><button class="btn ghost" data-re="${x.id}" style="min-height:40px">Изменить</button><button class="btn ghost danger" data-rd="${x.id}" style="min-height:40px">×</button></div></div>`).join('')||'<div class="muted">Пока ничего нет.</div>'}
       <button class="btn" id="rc_new">+ Новое правило</button>`;
       box.querySelector('#rc_new').onclick=()=>{edit={board_id:D.board,column_id:D.cols[0]?.id,title:'',descr:'',assignees:[],priority:'normal',rule:'week',dows:[1,2,3,4,5,6,7],dom:1,items:[],deadline_days:0,active:true};paint()};
       box.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{edit={...list.find(x=>x.id===b.dataset.re)};paint()});
@@ -207,7 +207,7 @@ function dgxBoardSettings(){
     <label style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="b_i" ${b.intake?'checked':''} style="width:24px;min-height:24px"> Принимать заявки от всех сотрудников</label>
     <div class="muted">Если включено, любой сотрудник может создать на этой доске заявку (например, «поломка»), а ответственные получат уведомление.</div>
     ${b.intake?`<div><b style="font-size:14px">Кого назначать на заявки</b><div class="chips" style="margin-top:6px">${D.people.map(p=>`<button class="as ${(b.intake_assignees||[]).includes(p.id)?'on':''}" data-ba="${p.id}">${esc(p.full_name||'?')}</button>`).join('')}</div></div>`:''}
-    <button class="btn" id="b_sv">Сохранить</button><button class="btn ghost" id="b_del" style="color:#9b2c2c;border-color:#9b2c2c">Удалить доску со всеми задачами</button><div class="err" id="b_er"></div>`;
+    <button class="btn" id="b_sv">Сохранить</button><button class="btn ghost danger" id="b_del">Удалить доску со всеми задачами</button><div class="err" id="b_er"></div>`;
     const read=()=>{b.title=box.querySelector('#b_t').value;b.intake=box.querySelector('#b_i').checked};
     box.querySelector('#b_i').onchange=()=>{read();paint()};
     box.querySelectorAll('[data-ba]').forEach(x=>x.onclick=()=>{read();const a=x.dataset.ba,s=b.intake_assignees||[];b.intake_assignees=s.includes(a)?s.filter(y=>y!==a):[...s,a];paint()});

@@ -6,7 +6,7 @@ const output = path.join(root, 'safe-public');
 if (fs.existsSync(output)) throw new Error('safe-public already exists; use a fresh checkout');
 fs.mkdirSync(output);
 for (const entry of fs.readdirSync(root, {withFileTypes: true})) {
-  if (entry.isFile() && /\.(html|js|css|webmanifest)$/i.test(entry.name)) {
+  if (entry.isFile() && (entry.name === '_headers' || /\.(html|js|css|webmanifest)$/i.test(entry.name))) {
     fs.copyFileSync(path.join(root, entry.name), path.join(output, entry.name));
   }
 }

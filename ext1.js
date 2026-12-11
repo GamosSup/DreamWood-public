@@ -162,7 +162,7 @@ function shiftEditor(){
     <label>Зона<select id="e_z"><option value="">— без зоны —</option>${DGX_ZONES.map(z=>`<option ${z===x.zone?'selected':''}>${esc(z)}</option>`).join('')}</select></label></div>
     <label>Пункты (каждый с новой строки)<textarea id="e_i" style="min-height:160px">${esc(x.items.join('\n'))}</textarea></label><div class="muted">Чтобы сотрудник вписывал число, добавь в конец пункта <b>::n</b> (например «Мячей, шт::n»). Для «работают / не работают» — <b>::vr</b> (например «VR-очки::vr»).</div>
     <label style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="e_a" ${x.active?'checked':''} style="width:24px;min-height:24px"> Список включён</label>
-    <button class="btn" id="e_sv">Сохранить</button><button class="btn ghost" id="e_cn">Назад</button>${x.id?'<button class="btn ghost" id="e_dl" style="color:#9b2c2c;border-color:#9b2c2c">Удалить список</button>':''}<div class="err" id="e_er"></div>`;
+    <button class="btn" id="e_sv">Сохранить</button><button class="btn ghost" id="e_cn">Назад</button>${x.id?'<button class="btn ghost danger" id="e_dl">Удалить список</button>':''}<div class="err" id="e_er"></div>`;
     box.querySelector('#e_cn').onclick=()=>{edit=null;paint()};
     box.querySelector('#e_sv').onclick=async()=>{
       const row={title:box.querySelector('#e_t').value.trim(),kind:box.querySelector('#e_k').value,zone:box.querySelector('#e_z').value||null,items:box.querySelector('#e_i').value.split('\n').map(s=>s.trim()).filter(Boolean),active:box.querySelector('#e_a').checked,sort:x.sort};
@@ -242,7 +242,7 @@ function incOpen(x){
     ${files.length?`<div class="fgrid">${files.map((y,i)=>`<div class="fi">${/^image\//.test(y.mime||'')&&urls[i]?`<a href="${urls[i]}" target="_blank" rel="noopener"><img src="${urls[i]}" loading="lazy" alt=""></a>`:`<a href="${urls[i]||'#'}" target="_blank" rel="noopener">📎<br>${esc((y.name||'файл').slice(-22))}</a>`}</div>`).join('')}</div>`:''}
     ${mgr?`<label>Статус<select id="i_st">${apStOpts(INC_ST,st,['review','closed'])}</select></label>
       <label>Решение / комментарий руководителя<textarea id="i_rs">${esc(x.resolution||'')}</textarea></label>
-      <button class="btn" id="i_sv">Сохранить</button><button class="btn ghost" id="i_dl" style="color:#9b2c2c;border-color:#9b2c2c">Удалить запись</button><div class="err" id="i_er"></div>`
+      <button class="btn" id="i_sv">Сохранить</button><button class="btn ghost danger" id="i_dl">Удалить запись</button><div class="err" id="i_er"></div>`
       :`<div><b style="font-size:14px">Статус:</b> <span class="pill" style="background:${INC_ST[x.status][1]}">${INC_ST[x.status][0]}</span>${x.resolution?`<div style="margin-top:6px;white-space:pre-wrap">${esc(x.resolution)}</div>`:''}</div>`}`;
     box.insertAdjacentHTML('beforeend','<div class="col" id="thr"></div>');apThread(box.querySelector('#thr'),'inc',x.id);apMark('inc',x);
     box.querySelector('#i_sv')?.addEventListener('click',async()=>{const r=await sb.from('incidents').update({status:box.querySelector('#i_st').value,resolution:box.querySelector('#i_rs').value.trim()||null}).eq('id',x.id);if(r.error)return box.querySelector('#i_er').textContent=r.error.message;S.inc.f=S.inc.f;document.querySelector('.ov #bk').click()});

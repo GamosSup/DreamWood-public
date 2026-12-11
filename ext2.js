@@ -103,7 +103,7 @@ function newsForm(x){
     <label style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="w_p" ${f.pinned?'checked':''} style="width:24px;min-height:24px"> Закрепить сверху</label>
     <label style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="w_a" ${f.require_ack?'checked':''} ${x?'disabled':''} style="width:24px;min-height:24px"> Нужно подтверждение «Ознакомлен(а)»</label>
     ${x?'':'<div class="muted">Новость придёт всем уведомлением в 🔔.</div>'}
-    <button class="btn" id="w_sv">${x?'Сохранить':'Опубликовать'}</button>${x?'<button class="btn ghost" id="w_dl" style="color:#9b2c2c;border-color:#9b2c2c">Удалить новость</button>':''}<div class="err" id="w_er"></div>`;
+    <button class="btn" id="w_sv">${x?'Сохранить':'Опубликовать'}</button>${x?'<button class="btn ghost danger" id="w_dl">Удалить новость</button>':''}<div class="err" id="w_er"></div>`;
     box.querySelector('#w_sv').onclick=async()=>{
       const row={title:box.querySelector('#w_t').value.trim(),body:box.querySelector('#w_b').value.trim(),pinned:box.querySelector('#w_p').checked};
       if(!x)row.require_ack=box.querySelector('#w_a').checked;
@@ -167,7 +167,7 @@ function kbEdit(p){
     <label>Текст<textarea id="k_b" style="min-height:260px">${esc(f.body)}</textarea></label>
     <div class="muted"># Заголовок · **жирный** · - пункт списка · [текст](https://ссылка)</div>
     <label style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="k_p" ${f.pinned?'checked':''} style="width:24px;min-height:24px"> Закрепить сверху</label>
-    <button class="btn" id="k_sv">Сохранить</button>${p?'<button class="btn ghost" id="k_dl" style="color:#9b2c2c;border-color:#9b2c2c">Удалить страницу</button>':''}<div class="err" id="k_er"></div>`;
+    <button class="btn" id="k_sv">Сохранить</button>${p?'<button class="btn ghost danger" id="k_dl">Удалить страницу</button>':''}<div class="err" id="k_er"></div>`;
     box.querySelector('#k_sv').onclick=async()=>{
       const row={title:box.querySelector('#k_t').value.trim(),category:box.querySelector('#k_c').value.trim()||'Общее',body:box.querySelector('#k_b').value,pinned:box.querySelector('#k_p').checked};
       if(!row.title)return box.querySelector('#k_er').textContent='Введи название';

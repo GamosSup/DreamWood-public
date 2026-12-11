@@ -66,7 +66,7 @@ function fixOpen(x){
     ${media?`<div class="col" style="gap:10px">${media}</div>`:'<div class="muted">Без фото и видео</div>'}
     ${mgr?`<label>Статус<select id="x_st">${apStOpts(FIX_ST,x.status,[])}</select></label>
       <label>Комментарий (увидит сотрудник)<textarea id="x_rs">${esc(x.resolution||'')}</textarea></label>
-      <button class="btn" id="x_sv">Сохранить</button><button class="btn ghost" id="x_dl" style="color:#9b2c2c;border-color:#9b2c2c">Удалить заявку</button><div class="err" id="x_er"></div>`
+      <button class="btn" id="x_sv">Сохранить</button><button class="btn ghost danger" id="x_dl">Удалить заявку</button><div class="err" id="x_er"></div>`
       :(x.resolution?`<div><b style="font-size:14px">Ответ руководителя</b><div style="margin-top:4px;white-space:pre-wrap">${esc(x.resolution)}</div></div>`:'')}`;
     box.insertAdjacentHTML('beforeend','<div class="col" id="thr"></div>');apThread(box.querySelector('#thr'),'fix',x.id);apMark('fix',x);
     box.querySelector('#x_sv')?.addEventListener('click',async()=>{const r=await sb.from('repairs').update({status:box.querySelector('#x_st').value,resolution:box.querySelector('#x_rs').value.trim()||null}).eq('id',x.id);if(r.error)return box.querySelector('#x_er').textContent=r.error.message;document.querySelector('.ov #bk').click()});
@@ -101,7 +101,7 @@ async function fbView(){
   if(adm)h+=`<div class="tabs">${[['new','Открытые',all.filter(x=>x.status!=='done').length],['done','Сделано',all.filter(x=>x.status==='done').length],['all','Все',all.length]].map(([k,n,c])=>`<button data-f="${k}" class="${S.fb.f===k?'on':''}" style="background:var(--tab)">${n} · ${c}</button>`).join('')}</div>`;
   h+=list.map(x=>`<div class="card pad col" style="border-left:8px solid ${FB_ST[x.status][1]}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>${FB_K[x.kind][0]} ${FB_K[x.kind][1]}${adm?' · '+esc(pname(x.user_id)):''}</b><span class="pill" style="background:${FB_ST[x.status][1]}">${FB_ST[x.status][0]}${x.status==='read'&&x.read_at?' '+hm(x.read_at):''}</span></div>
     <div style="white-space:pre-wrap">${esc(x.body)}</div><div class="muted">${dayLabel(iso(new Date(x.created_at)))} · ${hm(x.created_at)}</div>
-    ${adm?`<div class="two">${x.status!=='done'?`<button class="btn" data-d="${x.id}">✅ Сделано</button>`:`<button class="btn ghost" data-u="${x.id}">↩️ Вернуть</button>`}<button class="btn ghost" data-x="${x.id}" style="color:#9b2c2c;border-color:#9b2c2c">Удалить</button></div>`:''}</div>`).join('')||`<div class="card pad muted">${adm?'Пока сообщений нет.':'Ты пока ничего не отправлял(а).'}</div>`;
+    ${adm?`<div class="two">${x.status!=='done'?`<button class="btn" data-d="${x.id}">✅ Сделано</button>`:`<button class="btn ghost" data-u="${x.id}">↩️ Вернуть</button>`}<button class="btn ghost danger" data-x="${x.id}">Удалить</button></div>`:''}</div>`).join('')||`<div class="card pad muted">${adm?'Пока сообщений нет.':'Ты пока ничего не отправлял(а).'}</div>`;
   app.innerHTML=h;
   $('#fb_i').onclick=()=>fbForm('idea');$('#fb_b').onclick=()=>fbForm('bug');
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.fb.f=b.dataset.f;fbView()});

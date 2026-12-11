@@ -6,13 +6,23 @@
 <script>try{var d=document.documentElement;d.dataset.theme=localStorage.getItem("dw-theme")||"forest";var k=localStorage.getItem("dw-dark");d.dataset.dark=(k==="1"||(k==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches))?"1":"0"}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg"><link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="/v/fonts" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="/v/fonts"></noscript>
-<link rel="stylesheet" href="styles.css?v=204">
-<link rel="stylesheet" href="laguna.css?v=204">
+<link rel="stylesheet" href="styles.css?v=205">
+<link rel="stylesheet" href="laguna.css?v=205">
 </head><body>
 <a class="skiplink" href="#app">К содержимому</a>
 <div id="splash" aria-hidden="true"></div>
 <div id="bgs" aria-hidden="true"></div>
 <main id="app"></main>
+<div id="dw-boot-help" hidden role="alert">
+  <b>Дримвуд долго не загружается</b>
+  <p>Похоже, соединение обрывает загрузку файлов этого адреса. Открой запасной адрес:</p>
+  <div class="dw-boot-links">
+    <a href="https://dreamwod.ru">dreamwod.ru</a>
+    <a href="https://shubalovesyou.ru">shubalovesyou.ru</a>
+    <a href="https://dreamwood.pages.dev">dreamwood.pages.dev</a>
+  </div>
+</div>
+<script>window.__dwBootTimer=setTimeout(function(){if(!window.__dwReady){var b=document.getElementById('dw-boot-help');if(b)b.hidden=false}},12000);</script>
 <nav id="nav" aria-label="Основные разделы" hidden>
   <div class="navlogo dsk" id="navlogo" title="О парке Дримвуд"></div>
   <button data-tab="today">🏠<span>Сегодня</span></button>
@@ -51,26 +61,26 @@
   <button data-tab="feedback" class="dsk">💡<span>Обратная связь</span><i hidden></i></button>
 </nav>
 <script src="/v/sbjs"></script><script>window.supabase||document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"><\/script>')</script>
-<script src="config.js?v=204"></script><script src="logo.js?v=204"></script><script src="app.js?v=204"></script><script src="qc.js?v=204"></script><script src="dgx.js?v=204"></script><script src="attract.js?v=204"></script><script src="ext1.js?v=204"></script><script src="ext2.js?v=204"></script><script src="ext3.js?v=204"></script><script src="ext4.js?v=204"></script><script src="myfiles.js?v=204"></script><script src="today.js?v=204"></script><script src="roted.js?v=204"></script><script src="xlsx.js?v=204"></script><script src="rep.js?v=204"></script><script src="plan.js?v=204"></script><script src="grow.js?v=204"></script><script src="pet.js?v=204"></script><script src="game.js?v=204"></script><script src="gacha.js?v=204"></script><script src="gacha2.js?v=204"></script><script src="gacha3.js?v=204"></script><script src="gacha4.js?v=204"></script><script src="companion.js?v=204"></script><script src="prof.js?v=204"></script><script src="pet25d.js?v=204"></script><script src="gold.js?v=204"></script><script src="brief.js?v=204"></script><script src="fx.js?v=204"></script><script src="push.js?v=204"></script><script src="tour.js?v=204"></script><script src="personnel.js?v=204"></script><script src="admissions.js?v=204"></script><script src="daily_manager.js?v=204"></script>
-<script src="handover.js?v=204"></script>
-<script src="replacement.js?v=204"></script>
-<script src="pet_world.js?v=204"></script>
-<script src="animation_staging.js?v=204"></script>
-<script src="animation_home.js?v=204"></script>
-<script src="world.js?v=204"></script>
-<script src="competitors.js?v=204"></script>
-<script src="animation_requests.js?v=204"></script>
-<script src="animation_posts.js?v=204"></script>
-<script src="animation_team.js?v=204"></script>
-<script src="animation_personnel.js?v=204"></script>
-<script src="animation_pet.js?v=204"></script>
-<script src="animation_gacha.js?v=204"></script>
-<script src="animation_knowledge.js?v=204"></script>
-<script src="animation_photo.js?v=204"></script>
-<script src="animation_shell.js?v=204"></script>
+<script src="config.js?v=205"></script><script src="logo.js?v=205"></script><script src="app.js?v=205"></script><script src="qc.js?v=205"></script><script src="dgx.js?v=205"></script><script src="attract.js?v=205"></script><script src="ext1.js?v=205"></script><script src="ext2.js?v=205"></script><script src="ext3.js?v=205"></script><script src="ext4.js?v=205"></script><script src="myfiles.js?v=205"></script><script src="today.js?v=205"></script><script src="roted.js?v=205"></script><script src="xlsx.js?v=205"></script><script src="rep.js?v=205"></script><script src="plan.js?v=205"></script><script src="grow.js?v=205"></script><script src="pet.js?v=205"></script><script src="game.js?v=205"></script><script src="gacha.js?v=205"></script><script src="gacha2.js?v=205"></script><script src="gacha3.js?v=205"></script><script src="gacha4.js?v=205"></script><script src="companion.js?v=205"></script><script src="prof.js?v=205"></script><script src="pet25d.js?v=205"></script><script src="gold.js?v=205"></script><script src="brief.js?v=205"></script><script src="fx.js?v=205"></script><script src="push.js?v=205"></script><script src="tour.js?v=205"></script><script src="personnel.js?v=205"></script><script src="admissions.js?v=205"></script><script src="daily_manager.js?v=205"></script>
+<script src="handover.js?v=205"></script>
+<script src="replacement.js?v=205"></script>
+<script src="pet_world.js?v=205"></script>
+<script src="animation_staging.js?v=205"></script>
+<script src="animation_home.js?v=205"></script>
+<script src="world.js?v=205"></script>
+<script src="competitors.js?v=205"></script>
+<script src="animation_requests.js?v=205"></script>
+<script src="animation_posts.js?v=205"></script>
+<script src="animation_team.js?v=205"></script>
+<script src="animation_personnel.js?v=205"></script>
+<script src="animation_pet.js?v=205"></script>
+<script src="animation_gacha.js?v=205"></script>
+<script src="animation_knowledge.js?v=205"></script>
+<script src="animation_photo.js?v=205"></script>
+<script src="animation_shell.js?v=205"></script>
 <style>#nav [data-tab="quiz"][hidden],#nav [data-tab="quiz_review"][hidden]{display:none!important}</style>
-<script src="quiz.js?v=204"></script>
-<script src="laguna.js?v=204"></script>
+<script src="quiz.js?v=205"></script>
+<script src="laguna.js?v=205"></script>
 </body></html>
 
 

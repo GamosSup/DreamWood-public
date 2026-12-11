@@ -61,8 +61,8 @@ function woOpen(x){
     ${media?`<div class="col" style="gap:10px">${media}</div>`:'<div class="muted">Без фото</div>'}
     ${mgr?`<label>Статус<select id="w_st">${apStOpts(WO_ST,x.status,[])}</select></label>
       <label>Решение / комментарий (увидит сотрудник)<textarea id="w_rs">${esc(x.resolution||'')}</textarea></label>
-      <button class="btn" id="w_sv">Сохранить</button><button class="btn ghost" id="w_dl" style="color:#9b2c2c;border-color:#9b2c2c">Удалить заявку</button><div class="err" id="w_er"></div>`
-      :(x.resolution?`<div><b style="font-size:14px">Ответ руководителя</b><div style="margin-top:4px;white-space:pre-wrap">${esc(x.resolution)}</div></div>`:'')+(x.status==='new'?`<button class="btn ghost" id="w_dl" style="color:#9b2c2c;border-color:#9b2c2c">Отозвать заявку</button><div class="err" id="w_er"></div>`:'')}`;
+      <button class="btn" id="w_sv">Сохранить</button><button class="btn ghost danger" id="w_dl">Удалить заявку</button><div class="err" id="w_er"></div>`
+      :(x.resolution?`<div><b style="font-size:14px">Ответ руководителя</b><div style="margin-top:4px;white-space:pre-wrap">${esc(x.resolution)}</div></div>`:'')+(x.status==='new'?`<button class="btn ghost danger" id="w_dl">Отозвать заявку</button><div class="err" id="w_er"></div>`:'')}`;
     box.querySelector('#w_sv')?.addEventListener('click',async()=>{const r=await sb.from('writeoffs').update({status:box.querySelector('#w_st').value,resolution:box.querySelector('#w_rs').value.trim()||null}).eq('id',x.id);if(r.error)return box.querySelector('#w_er').textContent=r.error.message;document.querySelector('.ov #bk').click()});
     box.querySelector('#w_dl')?.addEventListener('click',async()=>{if(!confirm('Удалить заявку на списание?'))return;const r=await sb.from('writeoffs').delete().eq('id',x.id);if(r.error)return box.querySelector('#w_er').textContent=r.error.message;document.querySelector('.ov #bk').click()});
   },()=>{if(onTab('wo'))woView()});

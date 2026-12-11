@@ -179,6 +179,7 @@ function bootSkeleton(){
 }
 async function boot(sess){
   if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));
+  window.__dwReady = true;
   if(cfg.SUPABASE_ANON_KEY.startsWith('ВСТАВЬ')){app.innerHTML='<div class="card pad">Нужно вставить anon key в config.js</div>';return}
   // быстрый старт: если телефон уже входил, показываем приложение сразу из сохранённого профиля, а проверку сессии и свежие данные догружаем в фоне
   if(!sess&&!S.me){
@@ -220,6 +221,8 @@ async function boot(sess){
 const normPhone=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length===11&&d[0]==='8')d='7'+d.slice(1);if(d.length===10)d='7'+d;return d.length>=11&&d.length<=15?d:''};
 const phEmail=d=>d+'@dreamwood.pages.dev';
 function authView(mode,err,ok){
+  window.__dwReady = true;
+  if(window.__dwBootTimer)clearTimeout(window.__dwBootTimer);
   if(window.animationShellHide)animationShellHide();nav.hidden=true;const reg=mode==='up';
   // оболочка (логотип, заголовок и переключатель «Вход / Регистрация») рисуется один раз; при переключении меняется только форма — страница не перезагружается
   if(!$('#authform')){
@@ -271,6 +274,7 @@ function authView(mode,err,ok){
 }
 const loginView=err=>authView('in',err);
 function pendingView(){
+  window.__dwReady = true;
   nav.hidden=true;const rej=S.me.status==='rejected';
   app.innerHTML=`<div style="margin-top:40px"><div style="font-size:54px">${rej?'🚫':'⏳'}</div><h1>${rej?'Заявка отклонена':'Ждём подтверждения'}</h1>
   <p class="muted">${rej?'Руководитель не подтвердил доступ. Если это ошибка, напиши ему напрямую.':`Привет, ${esc(firstName())}! Заявка отправлена руководителю. Как только он её подтвердит, откроются ротации, график и афиша.`}</p></div>
@@ -698,7 +702,7 @@ async function staffView(){
     <input data-ps="${p.id}" value="${esc(p.position||'')}" placeholder="Должность (например, супервайзер)">
     <label style="flex-direction:row;align-items:center;gap:8px;font-weight:600">Команда <select class="rl" data-tm="${p.id}"><option value="">— без команды —</option>${Object.entries(TN).map(([k,v])=>`<option value="${k}" ${p.team===k?'selected':''}>${v}</option>`).join('')}</select></label>
     <div class="muted">${p.id===S.me.id||lockRole(p)||p.role==='admin'?`<b>${roleLbl(p)}</b>`:`<select class="rl" data-rl="${p.id}">${roleOpts(p).map(([k,v])=>`<option value="${k}" ${p.role===k?'selected':''}>${v}</option>`).join('')}</select>`}${rl.get(p.id)?' · в списке: '+esc(rl.get(p.id)):''}${p.phone?' · '+esc(p.phone):''} · с ${dt(p.created_at)}</div>
-    ${adm&&p.id!==S.me.id?`<div class="two"><button class="btn ghost" data-pw="${p.id}">🔑 Новый пароль</button><button class="btn ghost" data-rm="${p.id}" style="color:#9b2c2c;border-color:#9b2c2c">🚫 Убрать</button></div>`:''}</div>`).join('')}</div>`;
+    ${adm&&p.id!==S.me.id?`<div class="two"><button class="btn ghost" data-pw="${p.id}">🔑 Новый пароль</button><button class="btn ghost danger" data-rm="${p.id}">🚫 Убрать</button></div>`:''}</div>`).join('')}</div>`;
   if(!animationMode)h+=`<div class="card pad col"><b>📋 Ещё не зарегистрировались · ${free.length}</b><div class="muted">${free.length?free.map(r=>esc(r.full_name)).join(', '):'Все из списка уже в приложении'}</div></div>`;
   app.innerHTML=h;
   app.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{const id=b.dataset.ok,rs=app.querySelector(`[data-rs="${id}"]`).value;b.disabled=true;
@@ -847,7 +851,7 @@ async function dgOpen(id,colId){
   ${id?`<div><b style="font-size:14px">Чек-лист</b>${cl.map(x=>`<div class="otr"><label style="flex-direction:row;align-items:center;gap:8px;font-weight:600"><input type="checkbox" data-ck="${x.id}" ${x.done?'checked':''} style="width:22px;min-height:22px"> <span style="${x.done?'text-decoration:line-through;color:var(--muted)':''}">${esc(x.text)}</span></label>${mgr?`<button class="x" data-cd="${x.id}">×</button>`:''}</div>`).join('')}${mgr?'<div class="prow" style="margin-top:6px"><input id="f_ck" placeholder="Новый пункт" class="pn"><button class="btn" id="f_cka">+</button></div>':''}</div>
   ${id?'<div id="dgfiles"></div>':''}
   <div><b style="font-size:14px">Комментарии</b>${cm.map(x=>`<div class="cmt"><b>${esc(pname(x.author))}</b> <span class="muted">${ago(x.created_at)}</span><div style="white-space:pre-wrap">${esc(x.body)}</div></div>`).join('')||'<div class="muted">Пока нет</div>'}<div class="prow" style="margin-top:6px"><input id="f_cm" placeholder="Написать комментарий" class="pn"><button class="btn" id="f_cma">➤</button></div><select id="f_mn" style="margin-top:6px"><option value="">@ Упомянуть человека…</option>${D.people.filter(p=>p.id!==S.me.id).map(p=>`<option>${esc(p.full_name||'')}</option>`).join('')}</select></div><div id="dghist"></div>`:''}
-  ${mgr?'<button class="btn" id="sv">Сохранить</button>':''}${mgr&&id?`<button class="btn ghost" id="ar">${t.archived?'↩ Вернуть из архива':'🗄 В архив'}</button>`:''}${mgr&&id?'<button class="btn ghost" id="dl" style="color:#9b2c2c;border-color:#9b2c2c">Удалить задачу</button>':''}
+  ${mgr?'<button class="btn" id="sv">Сохранить</button>':''}${mgr&&id?`<button class="btn ghost" id="ar">${t.archived?'↩ Вернуть из архива':'🗄 В архив'}</button>`:''}${mgr&&id?'<button class="btn ghost danger" id="dl">Удалить задачу</button>':''}
   <div class="err" id="er"></div></div></div>`;bind();if(id)dgxMount(ov,id,mgr)};
   const close=()=>{ov.remove();document.body.style.overflow='';dgView()};
   const reload=async()=>{const [a,b]=await Promise.all([sb.from('dg_checklist').select('*').eq('task_id',id).order('pos'),sb.from('dg_comments').select('*').eq('task_id',id).order('created_at')]);cl=a.data||[];cm=b.data||[];readForm();draw()};
@@ -952,6 +956,13 @@ if('serviceWorker'in navigator){
 }
 function openLink(l){if(!l)return;if(l==='alert'){window.alertCheck&&alertCheck();return}if(String(l).startsWith('checkin:'))return openBell();if(String(l).startsWith('rot:')){S.day=l.slice(4);go('rot')}else go(l)}
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go&&S.me)openLink(e.data.go)});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    const ovs=document.querySelectorAll('.ov');
+    const top=ovs[ovs.length-1];
+    if(top){const x=top.querySelector('.sh .x');if(x)x.click();else top.remove();if(!document.querySelector('.ov'))document.body.style.overflow=''}
+  }
+});
 boot();
 
 // ---------- фон со стикерами (Дримми и значки из фирменного набора) ----------

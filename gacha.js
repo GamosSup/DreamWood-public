@@ -240,9 +240,12 @@ async function gmGachaTab(box){
     });
   };
   // крутка: один клик = один номер запроса; повтор того же запроса база не списывает
+  const gxPending=gold=>{try{const p=JSON.parse(localStorage.getItem('dw_gx_pending')||'null');return p&&p.gold===gold&&p.req?p:null}catch(e){return null}};
   const pull=gold=>{
     if(window._gxBusy)return;window._gxBusy=1;
-    const req=gxReq();
+    const pending=gxPending(gold);
+    const req=pending?pending.req:gxReq();
+    if(!pending)try{localStorage.setItem('dw_gx_pending',JSON.stringify({gold:!!gold,req}))}catch(e){}
     gxSpin(async()=>{
       const call=()=>sb.rpc('gacha_pull',{p_req:req,p_gold:!!gold});
       let r=await call();
@@ -250,6 +253,7 @@ async function gmGachaTab(box){
       if(r.error&&/could not find|does not exist|PGRST202/i.test(r.error.message||r.error.code||'')&&!gold)r=await sb.rpc('gacha_pull'); // база ещё на старой версии: работаем по-старому
       if(r.error)throw r.error;return r.data;
     },d=>{
+      try{localStorage.removeItem('dw_gx_pending')}catch(e){}
       inf={...inf,tickets:d.tickets,pity:d.pity,gold:d.gold_left!=null?d.gold_left:inf.gold,recent:[{code:d.code,rarity:d.rarity,dup:d.dup,gold:d.gold},...(inf.recent||[])].slice(0,8)};
       if(box.isConnected)paint();
       const hd=document.getElementById('gx_hdr');if(hd)hd.textContent=d.tickets;

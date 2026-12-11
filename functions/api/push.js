@@ -32,8 +32,14 @@ async function vapid(aud,jwk,pub){
   const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,enc.encode(h+'.'+c));
   return `vapid t=${h}.${c}.${b64u(sig)}, k=${pub}`;
 }
-export async function onRequestPost({request}){
-  let b;try{b=await request.json()}catch{return new Response('bad json',{status:400})}
+export async function onRequestPost({request,env}){
+  const secret=env&&env.PUSH_TRIGGER_SECRET;
+  if(secret&&request.headers.get('x-push-secret')!==secret)return new Response('forbidden',{status:403});
+  const len=Number(request.headers.get('content-length')||0);
+  if(len>65536)return new Response('payload too large',{status:413});
+  const raw=await request.text();
+  if(raw.length>65536)return new Response('payload too large',{status:413});
+  let b;try{b=JSON.parse(raw)}catch{return new Response('bad json',{status:400})}
   const {pub,jwk,subs,msg}=b||{};
   if(!pub||!jwk||!Array.isArray(subs)||!msg)return new Response('bad request',{status:400});
   const payload=JSON.stringify({title:String(msg.title||'Дримвуд').slice(0,100),body:String(msg.body||'').slice(0,200),link:msg.link||null,tag:msg.tag||null,urgent:!!msg.urgent});
