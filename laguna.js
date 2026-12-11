@@ -12,7 +12,7 @@
       ['quiz_review','📋','Проверка тестов','Сводка, результаты и выгрузка Excel'],['kb','📚','База знаний','Регламенты и инструкции'],
       ['newbie','🌱','Первая неделя','Чек-лист и наставник']]]
   };
-  const paths={today:'m3 11 9-7 9 7v9h-6v-6H9v6H3Z',lag_shift:'M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5',lag_park:'M5 10a7 7 0 1 1 14 0 7 7 0 1 1-14 0Zm2 11 5-11 5 11M5 10h14',lag_learn:'M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3Zm18 0h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7Z',more:'M5 6h14M5 12h14M5 18h14'};
+  const paths={today:'m3 11 9-7 9 7v9h-6v-6H9v6H3Z',lag_shift:'M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5',lag_park:'M5 10a7 7 0 1 1 14 0 7 7 0 1 1-14 0Zm2 11 5-11 5 11M5 10h14',lag_learn:'M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3Zm18 0h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7Z',ap:'M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20l1-5.1a8.4 8.4 0 1 1 17-3.4Zm-12 1.5h.01M12 12h.01M15 12h.01',game:'M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0Zm-3 2h3m10 0h3M4 4h3m10 0h3v3a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z',more:'M5 6h14M5 12h14M5 18h14'};
   function icons(){
     for(const [id,d] of Object.entries(paths)){
       for(const b of nav.querySelectorAll('[data-tab="'+id+'"]')){
@@ -72,10 +72,8 @@
     (h||quick).after(panel);panel.append(work,actions);
     if(h&&h.textContent==='Сегодня')h.textContent='Сегодня в парке';
     if(status){
-      const heading=status.querySelector('.td-title');
-      if(heading?.textContent==='Создаём чудеса вместе')heading.textContent='Моя смена';
       work.append(status);
-      if(rot)heading?.after(rot);
+      if(rot)status?.after(rot);
     }
     if(rot&&!status)work.append(rot);
     const b=document.createElement('section');b.className='card pad col lag-today';

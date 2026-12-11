@@ -259,19 +259,16 @@ async function gameView(){
   await gmLoad(true);gmSync(30000);
   const me=gmMe();
   let h=head('Мой профиль','Фото, уровень, достижения и автомат');
+  const tabs=[['ach','🏅 Достижения'],['gx','🎰 Автомат'],['look','🎨 Мой образ'],['team','👥 Коллеги'],['lv','📈 Уровни'],...(isManager()?[['mng','🎖 Выдать']]:[])];
+  h+=`<div class="tabs gmtabs" role="tablist" aria-label="Разделы профиля">${tabs.map(([k,n])=>`<button role="tab" aria-selected="${gmTab()===k}" data-gt="${k}" class="${gmTab()===k?'on':''}">${n}</button>`).join('')}</div>`;
   h+=`<button class="btn ghost" type="button" onclick="go('personnel')">🪪 Моя анкета и навыки</button>`;
   if(!me){
     h+=`<div class="card pad col"><b>Раздел почти готов 🙂</b><div class="muted">${S.gmErr&&!/does not exist|function|schema/i.test(S.gmErr)?esc(S.gmErr):'В базе ещё не включены уровни и достижения. Админ должен один раз запустить обновление базы, и всё заработает.'}</div></div>`;
     app.innerHTML=h;return;
   }
-  h+=gmHero(me);
-  h+=`<button class="btn ghost" id="gm_set">⚙️ Настройки приложения</button>`;
-  const tabs=[['ach','🏅 Достижения'],['gx','🎰 Автомат'],['look','🎨 Мой образ'],['team','👥 Коллеги'],['lv','📈 Уровни'],...(isManager()?[['mng','🎖 Выдать']]:[])];
-  h+=`<div class="tabs gmtabs">${tabs.map(([k,n])=>`<button data-gt="${k}" class="${gmTab()===k?'on':''}" style="background:var(--tab)">${n}</button>`).join('')}</div><div id="gm_body"></div>`;
-  setTimeout(()=>{const o=document.querySelector('.gmtabs .on');if(o&&o.scrollIntoView)o.scrollIntoView({inline:'center',block:'nearest'})},0);
+  h+=gmHero(me)+'<div id="gm_body"></div>';
   app.innerHTML=h;
-  app.querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{S.gmTab=b.dataset.gt;app.querySelectorAll('[data-gt]').forEach(x=>x.classList.toggle('on',x===b));gmPaint()});
-  $('#gm_set').onclick=()=>go('set');
+  app.querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{S.gmTab=b.dataset.gt;app.querySelectorAll('[data-gt]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on))});gmPaint()});
   if(typeof gxInfo==='function')gxInfo().then(i=>{const e=$('#gx_hdr');if(e)e.textContent=i.tickets}).catch(()=>{const e=$('#gx_hdr');if(e)e.textContent='—'});
   gmPaint();
 }
@@ -349,7 +346,7 @@ function gmLvTab(box){
 // --- выдача значков (руководитель) ---
 async function gmMngTab(box){
   await ensurePeople();
-  const meta=new Map((S.dg.people||[]).map(p=>[p.id,p]));
+  const meta=new Map((S.allPeople||[]).map(p=>[p.id,p]));
   const rows=(S.gm.rows||[]).map(r=>({...meta.get(r.id),...r})).filter(r=>r.full_name&&r.full_name!=='Тест Системы').sort((a,b)=>a.full_name.localeCompare(b.full_name,'ru'));
   const adm=isAdmin(),st=S.gmM=S.gmM||{type:'adm',users:[],items:[],q:'',iq:''};
   st.users=(st.users||[]).filter(id=>rows.some(r=>r.id===id));st.items=st.items||[];
@@ -484,7 +481,7 @@ function gmPetPopup(tries=0){
   if(seen&&(cfg0||n>=3))return;
   if(document.querySelector('.ov,#tour,.alov,.ibox')){if(tries<8)setTimeout(()=>gmPetPopup(tries+1),3000);return}
   S.gmPetShown=1;try{localStorage.setItem(key,String(n+1));localStorage.setItem(ek,'1')}catch(e){}
-  dgxSheet('🎃 Событие',(box,paint,close)=>{
+  uiSheet('🎃 Событие',(box,paint,close)=>{
     const has=!!cfg0;
     box.innerHTML=`<div class="evt"><div class="evb">🦇 🎃 🦇</div><div class="evk">Событие в парке</div><div class="evh">Парад кошмаров</div><div class="evs">Теперь мы — команда Дримвуд!</div>
       <div class="evp">${has?'Парад начался, и твой зверёк уже в строю. Загляни во вкладку «Питомец»: там можно сменить наряд, причёску, цвет и взгляд.':'В парке начался парад: вся команда превращается в зверят парка Дримвуд. Выбери себе питомца, того, кто нравится больше всех. Потом его можно одеть и раскрасить как угодно.'}</div>

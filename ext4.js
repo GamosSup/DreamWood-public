@@ -24,13 +24,13 @@ async function woView(){
 }
 function woForm(){
   let files=[];
-  dgxSheet('🗑 Новое списание',(box,paint,close)=>{
+  uiSheet('🗑 Новое списание',(box,paint,close)=>{
     const show=()=>{box.querySelector('#w_fl').innerHTML=files.map((f,i)=>`<div class="otr"><span>${/^video\//.test(f.type)?'🎬':'📷'} ${esc(f.name.slice(-28))} <span class="muted">${fixSize(f.size)}</span></span><button class="btn ghost" data-rm="${i}" style="min-height:34px;padding:0 12px">✕</button></div>`).join('');
       box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.rm,1);show()})};
     box.innerHTML=`<div class="muted">Что нужно списать и почему. Фото помогает руководителю быстрее согласовать.</div>
     <label>Что списываем<input id="w_i" placeholder="Например: надувной мяч, страховочный карабин"></label>
     <div class="two"><label>Количество<input id="w_q" type="number" inputmode="decimal" min="0" step="any" value="1"></label><label>Единица<select id="w_u">${WO_U.map(u=>`<option>${u}</option>`).join('')}</select></label></div>
-    <div class="two"><label>Зона<select id="w_z"><option value="">— не указана —</option>${DGX_ZONES.map(z=>`<option>${esc(z)}</option>`).join('')}</select></label><label>Причина<select id="w_r">${Object.entries(WO_R).map(([k,v])=>`<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select></label></div>
+    <div class="two"><label>Зона<select id="w_z"><option value="">— не указана —</option>${PARK_ZONES.map(z=>`<option>${esc(z)}</option>`).join('')}</select></label><label>Причина<select id="w_r">${Object.entries(WO_R).map(([k,v])=>`<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select></label></div>
     <label>Комментарий<textarea id="w_d" placeholder="Что случилось, где лежит сейчас…"></textarea></label>
     <label class="btn ghost" style="display:flex;align-items:center;justify-content:center;cursor:pointer;flex-direction:row">📷 Фото или видео<input id="w_f" type="file" multiple accept="image/*,video/*" hidden></label><div id="w_fl" class="col"></div>
     <button class="btn" id="w_go">Отправить</button><div class="err" id="w_er"></div>`;
@@ -48,10 +48,10 @@ function woForm(){
 }
 function woOpen(x){
   const mgr=isManager();
-  dgxSheet('🗑 '+esc(x.item),async box=>{
+  uiSheet('🗑 '+esc(x.item),async box=>{
     const f=await sb.from('wo_files').select('*').eq('wo_id',x.id).order('created_at');const files=f.data||[];
-    const urls=await Promise.all(files.map(y=>dgxUrl(y.path,'wo')));
-    const media=files.map((y,i)=>{const u=urls[i];if(!u)return dgxMiss(y);
+    const urls=await Promise.all(files.map(y=>uiUrl(y.path,'wo')));
+    const media=files.map((y,i)=>{const u=urls[i];if(!u)return uiMiss(y);
       if(/^video\//.test(y.mime||''))return `<video src="${u}" controls playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000;max-height:60vh"></video>`;
       if(/^image\//.test(y.mime||''))return `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" loading="lazy" alt="" style="width:100%;border-radius:14px;display:block"></a>`;
       return `<a href="${u}" target="_blank" rel="noopener">📎 ${esc(y.name||'файл')}</a>`}).join('');
@@ -131,7 +131,7 @@ async function alAcks(a,box){
   if(box.isConnected&&document.getElementById('alov')&&a.level!=='clear')setTimeout(()=>{if(box.isConnected)alAcks(a,box)},8000);
 }
 function alertSheet(){
-  dgxSheet('🚨 Тревога',(box,paint,close)=>{
+  uiSheet('🚨 Тревога',(box,paint,close)=>{
     const cur=S.alert&&!alOld(S.alert)&&S.alert.level!=='clear'?S.alert:null;
     box.innerHTML=`<div class="muted">Сообщение уйдёт <b>всем сотрудникам</b> сразу: на экране во весь размер, со звуком и вибрацией. Нажми на кнопку, затем подтверди.</div>
     ${cur?`<div class="card pad" style="background:${AL[cur.level].c};color:${AL[cur.level].fg}"><b>Сейчас объявлено: ${AL[cur.level].t}</b></div>`:''}
@@ -202,8 +202,8 @@ async function msgView(){
 }
 function msgForm(to){
   const f={to:to||'',body:'',anon:false};
-  dgxSheet('✉️ Личное сообщение',(box,paint,close)=>{
-    const people=(S.dg.people||[]).filter(p=>p.id!==S.me.id).slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name),'ru'));
+  uiSheet('✉️ Личное сообщение',(box,paint,close)=>{
+    const people=(S.allPeople||[]).filter(p=>p.id!==S.me.id).slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name),'ru'));
     box.innerHTML=`<label>Кому<select id="m_to"><option value="">— выбери —</option>${people.map(p=>`<option value="${p.id}" ${p.id===f.to?'selected':''}>${esc(p.full_name)}</option>`).join('')}</select></label>
     <label>Сообщение<textarea id="m_body" maxlength="1500" rows="5" placeholder="Что хочешь сказать">${esc(f.body)}</textarea></label>
     <label style="display:flex;flex-direction:row;gap:10px;align-items:center;justify-content:flex-start"><input type="checkbox" id="m_anon" ${f.anon?'checked':''} style="width:22px;height:22px;flex:none;margin:0"><span>🕶 Отправить анонимно</span></label>
@@ -221,7 +221,7 @@ function msgForm(to){
       const req=msgReq(),args={p_to:to,p_body:body,p_anon:anon,p_req:req};
       if(file){
         try{
-          const f=await dgxShrink(file),ext=((f.name.match(/\.(\w{1,5})$/)||[])[1]||'jpg').toLowerCase();
+          const f=await uiShrink(file),ext=((f.name.match(/\.(\w{1,5})$/)||[])[1]||'jpg').toLowerCase();
           if(f.size>4.5*1024*1024){e.target.disabled=false;return er.textContent='Фото больше 4 МБ'}
           const path=`${req}/${msgReq()}.${ext}`,up=await sb.storage.from('dm').upload(path,f,{contentType:f.type||'image/jpeg'});
           if(up.error){e.target.disabled=false;return er.textContent='Фото не загрузилось: '+up.error.message}

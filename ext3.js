@@ -26,11 +26,11 @@ async function fixView(){
 }
 function fixForm(){
   let files=[];
-  dgxSheet('🛠 Сообщить о поломке',(box,paint,close)=>{
+  uiSheet('🛠 Сообщить о поломке',(box,paint,close)=>{
     const show=()=>{box.querySelector('#f_fl').innerHTML=files.map((f,i)=>`<div class="otr"><span>${/^video\//.test(f.type)?'🎬':'📷'} ${esc(f.name.slice(-28))} <span class="muted">${fixSize(f.size)}</span></span><button class="btn ghost" data-rm="${i}" style="min-height:34px;padding:0 12px">✕</button></div>`).join('');
       box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.rm,1);show()})};
     box.innerHTML=`<div class="muted">Опиши, что сломалось и где, и приложи фото или видео — так руководителю проще понять и быстрее починить.</div>
-    <label>Где<select id="f_z">${DGX_ZONES.map(z=>`<option>${esc(z)}</option>`).join('')}</select></label>
+    <label>Где<select id="f_z">${PARK_ZONES.map(z=>`<option>${esc(z)}</option>`).join('')}</select></label>
     <label>Что сломалось<textarea id="f_d" placeholder="Например: не работает замок на калитке, гость может пройти без билета"></textarea></label>
     <label style="display:flex;gap:10px;align-items:center;flex-direction:row"><input type="checkbox" id="f_u" style="width:24px;min-height:24px;flex:none"><span>🚨 Срочно: опасно для гостей или мешает работать</span></label>
     <div class="two"><label class="btn ghost" style="display:flex;align-items:center;justify-content:center;cursor:pointer;flex-direction:row">📷 Фото<input id="f_p" type="file" multiple accept="image/*" hidden></label>
@@ -54,10 +54,10 @@ function fixForm(){
 }
 function fixOpen(x){
   const mgr=isManager();
-  dgxSheet((x.urgent?'🚨 ':'🛠 ')+esc(x.zone||'Поломка'),async(box)=>{
+  uiSheet((x.urgent?'🚨 ':'🛠 ')+esc(x.zone||'Поломка'),async(box)=>{
     const f=await sb.from('repair_files').select('*').eq('repair_id',x.id).order('created_at');const files=f.data||[];
-    const urls=await Promise.all(files.map(y=>dgxUrl(y.path,'repairs')));
-    const media=files.map((y,i)=>{const u=urls[i];if(!u)return dgxMiss(y);
+    const urls=await Promise.all(files.map(y=>uiUrl(y.path,'repairs')));
+    const media=files.map((y,i)=>{const u=urls[i];if(!u)return uiMiss(y);
       if(/^video\//.test(y.mime||''))return `<video src="${u}" controls playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000;max-height:60vh"></video>`;
       if(/^image\//.test(y.mime||''))return `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" loading="lazy" alt="" style="width:100%;border-radius:14px;display:block"></a>`;
       return `<a href="${u}" target="_blank" rel="noopener">📎 ${esc(y.name||'файл')}</a>`}).join('');
@@ -80,7 +80,7 @@ VIEWS.fix=fixView;
 const FB_K={idea:['💡','Предложить идею'],bug:['🛠','Что-то сломалось']},FB_ST={new:['Отправлено','#EEE6D8'],read:['Прочитано','#E6CC8F'],done:['Учтено / сделано','#C9D4B0']};
 function fbForm(kind){
   let k=kind||'idea';
-  dgxSheet('Обратная связь',(box,paint,close)=>{
+  uiSheet('Обратная связь',(box,paint,close)=>{
     box.innerHTML=`<div class="seg">${Object.entries(FB_K).map(([x,v])=>`<button data-k="${x}" class="${k===x?'on':''}">${v[0]} ${v[1]}</button>`).join('')}</div>
     <label>${k==='idea'?'Что добавить или улучшить в приложении?':'Что сломалось или работает не так?'}<textarea id="fb_t" placeholder="${k==='idea'?'Например: хочу видеть погоду на главной':'Например: не открывается график на телефоне'}" style="min-height:120px"></textarea></label>
     <div class="muted">Это сообщение прочитает администратор приложения.</div><button class="btn" id="fb_go">Отправить</button><div class="err" id="fb_er"></div>`;

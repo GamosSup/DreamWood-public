@@ -16,12 +16,12 @@ window.briefMount=async function(){
   const t=iso(new Date());let rows=[];
   try{const r=await sb.from('briefs').select('*').eq('day',t).order('created_at',{ascending:false});if(r.error)return;rows=r.data||[]}catch(e){return}
   if(!box.isConnected||!rows.length){box.innerHTML='';return}
-  const nm=id=>{try{return shortName((S.dg&&S.dg.people||[]).find(p=>p.id===id)?.full_name||'')||''}catch(e){return ''}};
+  const nm=id=>{try{return shortName((S.allPeople||[]).find(p=>p.id===id)?.full_name||'')||''}catch(e){return ''}};
   box.innerHTML=`<div class="card pad col brf"><div class="brh"><b>📣 Бриф на сегодня</b></div>${rows.map(b=>`<div class="bri"><div class="brm"><span class="pill brt${b.team?'':' all'}">${esc(tName(b.team))}</span>${b.location?`<span class="pill brl">📍 ${esc(b.location)}</span>`:''}<span class="muted">${hm(b.created_at)}</span>${isManager()?`<button class="brx" data-bd="${b.id}" aria-label="Удалить бриф">🗑</button>`:''}</div><div class="brb">${esc(b.body)}</div></div>`).join('')}</div>`;
   box.querySelectorAll('[data-bd]').forEach(x=>x.onclick=async()=>{if(!confirm('Удалить этот бриф? У сотрудников он тоже пропадёт.'))return;const r=await sb.from('briefs').delete().eq('id',x.dataset.bd);if(r.error)return alert(r.error.message);briefMount()});
 };
 window.briefSheet=function(){
-  dgxSheet('📣 Сегодня бриф',async(box,paint,close)=>{
+  uiSheet('📣 Сегодня бриф',async(box,paint,close)=>{
     const st=S.briefDraft||(S.briefDraft={team:'',loc:'',body:''});
     const zs=await zones();
     box.innerHTML=`<div class="muted">Бриф увидят на экране «Сегодня», и придёт уведомление. Выбери, кому он адресован.</div>

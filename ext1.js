@@ -24,12 +24,12 @@ async function apThread(box,kind,id){
 const apStOpts=(D,cur,legacy)=>Object.entries(D).filter(([k])=>!legacy.includes(k)||k===cur).map(([k,v])=>`<option value="${k}" ${k===cur?'selected':''}>${v[0]}</option>`).join('');
 let peopleP=null;
 async function ensurePeople(force){
-  if(!force&&S.dg.people&&S.dg.people.length&&S.dg.people[0].position!==undefined)return;
+  if(!force&&S.allPeople&&S.allPeople.length&&S.allPeople[0].position!==undefined)return;
   if(peopleP&&!force)return peopleP; // одновременные вызовы делят один запрос
   peopleP=(async()=>{
     let r=await sb.from('profiles').select('id,full_name,tab_no,team,phone,role,position,avatar_url').eq('status','approved').order('full_name');
     if(r.error)r=await sb.from('profiles').select('id,full_name,tab_no,team,phone,role,position').eq('status','approved').order('full_name');
-    S.dg.people=r.data||[];
+    S.allPeople=r.data||[];
   })();
   try{await peopleP}finally{peopleP=null}
 }
@@ -42,7 +42,7 @@ function downloadCSV(name,rows){
 }
 // универсальная загрузка файла в бакет + таблицу вложений
 async function fileUpload(bucket,table,fk,id,file,maxMb=10){
-  const f=await dgxShrink(file);
+  const f=await uiShrink(file);
   const dv=await driveSend(bucket,id,f);
   if(dv.id){
     // фото кладём ещё и в базу: оно открывается на обоих сайтах, даже если «сервер файлов» на зеркале не настроен (копия на Диске остаётся архивом)
@@ -106,7 +106,7 @@ async function shiftView(){
     const [ac,mk]=await Promise.all([sb.from('shift_checks').select('list_id,user_id,item').eq('day',day),sb.from('marks').select('user_id').eq('day',day)]);
     const off=new Set((mk.data||[]).map(x=>x.user_id)),tot=all.reduce((a,l)=>a+l.items.length,0),by={};
     (ac.data||[]).forEach(c=>{const l=all.find(x=>x.id===c.list_id);if(l&&l.items.includes(c.item))by[c.user_id]=(by[c.user_id]||0)+1});
-    const ppl=(S.dg.people||[]).filter(p=>!off.has(p.id)),done=ppl.filter(p=>by[p.id]),none=ppl.filter(p=>!by[p.id]);
+    const ppl=(S.allPeople||[]).filter(p=>!off.has(p.id)),done=ppl.filter(p=>by[p.id]),none=ppl.filter(p=>!by[p.id]);
     h+=`<div class="card pad col"><b>👥 Кто ${S.sh.kind==='open'?'открывал':S.sh.kind==='close'?'закрывал':'выполнял'} ${S.sh.kind.startsWith('alpha')?'списки':'зоны'} · ${dayLabel(day)}</b><div class="muted">Чек-лист общий: пункт, который отметил кто-то из команды, виден всем с именем и временем.</div>${done.map(p=>`<div class="otr"><span>${esc(shortName(p.full_name))}</span><b>${by[p.id]} из ${tot}${by[p.id]>=tot&&tot?' ✅':''}</b></div>`).join('')}${none.length?`<div class="muted">Не начинали: ${none.map(p=>esc(shortName(p.full_name))).join(', ')}</div>`:''}</div>`;
     h+='<button class="btn ghost" id="sh_ed">✏️ Править чек-листы</button>';
   }
@@ -146,20 +146,20 @@ async function shiftView(){
 }
 function shiftEditor(){
   let edit=null;
-  dgxSheet('✏️ Чек-листы',async(box,paint)=>{
+  uiSheet('✏️ Чек-листы',async(box,paint)=>{
     if(!edit){
       const r=await sb.from('shift_lists').select('*').order('sort');const list=r.data||[];
       box.innerHTML=`<div class="muted">Здесь можно править пункты, добавлять зоны и отключать списки. Шаблоны созданы для примера — поправь под ваши регламенты.</div>
       ${list.map(l=>`<div class="otr"><span><b>${esc(l.title)}</b><br><span class="muted">${({open:'Открытие',close:'Закрытие',alpha_k:'Альфа хранителей',alpha_r:'Альфа рейнджеров'})[l.kind]} · пунктов: ${l.items.length}${l.active?'':' · выключен'}</span></span><button class="btn ghost" data-e="${l.id}" style="min-height:38px;padding:0 14px">Изменить</button></div>`).join('')}
       <button class="btn" id="sl_new">+ Новый список</button>`;
       box.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{edit={...list.find(x=>x.id==b.dataset.e)};paint()});
-      box.querySelector('#sl_new').onclick=()=>{edit={id:null,title:'',kind:'open',zone:DGX_ZONES[0],items:[],sort:(list.reduce((m,x)=>Math.max(m,x.sort),0))+1,active:true};paint()};
+      box.querySelector('#sl_new').onclick=()=>{edit={id:null,title:'',kind:'open',zone:PARK_ZONES[0],items:[],sort:(list.reduce((m,x)=>Math.max(m,x.sort),0))+1,active:true};paint()};
       return;
     }
     const x=edit;
     box.innerHTML=`<label>Название<input id="e_t" value="${esc(x.title)}" placeholder="Например: Гольф · открытие"></label>
     <div class="two"><label>Когда<select id="e_k"><option value="open" ${x.kind==='open'?'selected':''}>Открытие</option><option value="close" ${x.kind==='close'?'selected':''}>Закрытие</option><option value="alpha_k" ${x.kind==='alpha_k'?'selected':''}>Альфа хранителей</option><option value="alpha_r" ${x.kind==='alpha_r'?'selected':''}>Альфа рейнджеров</option></select></label>
-    <label>Зона<select id="e_z"><option value="">— без зоны —</option>${DGX_ZONES.map(z=>`<option ${z===x.zone?'selected':''}>${esc(z)}</option>`).join('')}</select></label></div>
+    <label>Зона<select id="e_z"><option value="">— без зоны —</option>${PARK_ZONES.map(z=>`<option ${z===x.zone?'selected':''}>${esc(z)}</option>`).join('')}</select></label></div>
     <label>Пункты (каждый с новой строки)<textarea id="e_i" style="min-height:160px">${esc(x.items.join('\n'))}</textarea></label><div class="muted">Чтобы сотрудник вписывал число, добавь в конец пункта <b>::n</b> (например «Мячей, шт::n»). Для «работают / не работают» — <b>::vr</b> (например «VR-очки::vr»).</div>
     <label style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="e_a" ${x.active?'checked':''} style="width:24px;min-height:24px"> Список включён</label>
     <button class="btn" id="e_sv">Сохранить</button><button class="btn ghost" id="e_cn">Назад</button>${x.id?'<button class="btn ghost danger" id="e_dl">Удалить список</button>':''}<div class="err" id="e_er"></div>`;
@@ -200,9 +200,9 @@ async function incView(){
 }
 function incForm(){
   let files=[];const now=new Date(),t0=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  dgxSheet('🚨 Сообщить о происшествии',(box,paint,close)=>{
+  uiSheet('🚨 Сообщить о происшествии',(box,paint,close)=>{
     box.innerHTML=`<div class="muted">Опиши коротко и по делу. Руководители получат уведомление сразу. При травме сначала окажи помощь и вызови врача.</div>
-    <div class="two"><label>Зона<select id="n_z">${DGX_ZONES.map(z=>`<option>${esc(z)}</option>`).join('')}</select></label><label>Время<input id="n_t" type="time" value="${t0}"></label></div>
+    <div class="two"><label>Зона<select id="n_z">${PARK_ZONES.map(z=>`<option>${esc(z)}</option>`).join('')}</select></label><label>Время<input id="n_t" type="time" value="${t0}"></label></div>
     <div class="two"><label>Что за случай<select id="n_k">${Object.entries(INC_K).map(([k,v])=>`<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select></label><label>Насколько серьёзно<select id="n_s">${Object.entries(INC_S).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></label></div>
     <label>Что произошло<textarea id="n_d"></textarea></label>
     <label>Что сделано<textarea id="n_a" placeholder="Помощь оказана, вызван врач, зона огорожена…"></textarea></label>
@@ -231,9 +231,9 @@ function incForm(){
 }
 function incOpen(x){
   const mgr=isManager();let st=x.status;
-  dgxSheet(INC_K[x.kind][0]+' '+esc(x.zone||'Происшествие'),async(box,paint)=>{
+  uiSheet(INC_K[x.kind][0]+' '+esc(x.zone||'Происшествие'),async(box,paint)=>{
     const f=await sb.from('inc_files').select('*').eq('inc_id',x.id).order('created_at');const files=f.data||[];
-    const urls=await Promise.all(files.map(y=>dgxUrl(y.path,'inc')));
+    const urls=await Promise.all(files.map(y=>uiUrl(y.path,'inc')));
     box.innerHTML=`<div class="muted">${dayLabel(x.day)}${x.at_time?' · '+esc(x.at_time):''} · ${INC_K[x.kind][1]} · <span class="pill" style="background:${INC_S[x.severity][1]}">${INC_S[x.severity][0]}</span> · сообщил(а): ${esc(pname(x.reported_by))}</div>
     <div><b style="font-size:14px">Что произошло</b><div style="white-space:pre-wrap;margin-top:4px">${esc(x.descr)}</div></div>
     ${x.actions?`<div><b style="font-size:14px">Что сделано</b><div style="white-space:pre-wrap;margin-top:4px">${esc(x.actions)}</div></div>`:''}

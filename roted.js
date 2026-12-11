@@ -33,22 +33,19 @@ async function rotView(){
   if(S.rname===undefined){const r=await sb.rpc('my_roster_name');S.rname=r.error?null:(r.data||null)}
   S.dayEnd=rot?dayEndOf(rot):18;
   if(rot?.rain&&!S.rainSeen[S.day]){S.team='W';S.rainSeen[S.day]=1}
-  if(mgr)h+=`<div class="tabs"><button id="re_new" style="background:var(--tab)">➕ Новый день</button>${rot?`<button id="re_edit" style="background:var(--tab)">✏️ Редактировать</button>${canArchive?'<button id="re_archive" style="background:var(--tab)">🗄 В архив</button>':''}<button id="re_rain" style="background:${rot.rain?'#F5E2A8':'#BCC8D6'}">${rot.rain?'☀️ Отключить режим дождя':'🌧 Включить режим дождя'}</button>`:''}</div>`;
+  if(mgr){h+=`<details class="rot-mgr"><summary>⚙️ Действия руководителя</summary><div class="tabs"><button id="re_new" style="background:var(--tab)">➕ Новый день</button>${rot?`<button id="re_edit" style="background:var(--tab)">✏️ Редактировать</button>${canArchive?'<button id="re_archive" style="background:var(--tab)">🗄 В архив</button>':''}<button id="re_rain" style="background:${rot.rain?'#F5E2A8':'#BCC8D6'}">${rot.rain?'☀️ Отключить режим дождя':'🌧 Включить режим дождя'}</button>`:''}</div></details>`}
   if(!rot){h+=`<div class="card pad"><b>Ротации на ${dayLabel(S.day)} пока нет</b><div class="muted">Как только её загрузят, она появится здесь.</div></div>`;app.innerHTML=h;return bindRot(rot)}
   if(rot.rain)h+=`<div class="banner" style="background:#7E98AE;color:#fff">🌧 Идёт дождь — работаем по плану «Если дождь»</div>`;
   if(rot.banner)h+=`<div class="banner">🎃 ${esc(rot.banner)}</div>`;
-  // моя смена
-  const mine=myShift(rot);
-  h+=myShiftCard(mine);
-  const rimg=rot.images?.[S.team]||(rot.image&&(rot.imageTeams||['R','M']).includes(S.team)?rot.image:null);
+  const mine=myShift(rot),rimg=rot.images?.[S.team]||(rot.image&&(rot.imageTeams||['R','M']).includes(S.team)?rot.image:null);
   const rcloud=!rimg&&['R','M'].includes(S.team)?`https://images.dreamwood.pages.dev/rotations/${S.day}.png`:null,rsrc=rimg||(rcloud?`rotations/${S.day}.png`:null);
-  if(rsrc)h+=`<button class="card rimg" id="rimg" aria-label="Увеличить картинку ротации"><img src="${esc(rsrc)}" alt="Ротация картинкой" loading="lazy"><span>🔍 Нажми, чтобы увеличить</span></button>`;
-  h+=`<div class="tabs">${TEAMS.map(([k,n,c])=>`<button data-t="${k}" class="${S.team===k?'on':''}" style="background:${c}">${n}</button>`).join('')}</div>`;
   const secs=rot.teams?.[S.team]||[];
+  S.rotMode=S.rotMode||'timeline';
+  // Сначала вкладки команды и режим просмотра — расписание сразу доступно без долгой прокрутки
+  if(secs.length)h+=`<div class="tabs rot-teams">${TEAMS.map(([k,n,c])=>`<button data-t="${k}" class="${S.team===k?'on':''}" style="background:${c}">${n}</button>`).join('')}</div><div class="seg rot-modes"><button data-rmode="timeline" class="${S.rotMode==='timeline'?'on':''}">🕑 По времени</button><button data-rmode="zones" class="${S.rotMode==='zones'?'on':''}">🗂 По зонам</button></div>`;
+  if(mine.length){const summary=mine.map(x=>`${esc(x.zone)} · ${esc(x.sec.replace(/^.*·\s*/,''))}`).join('; ');h+=`<details class="rot-my"><summary>👤 <b>Твоя смена:</b> ${summary}</summary>${myShiftCard(mine)}</details>`}
   if(!secs.length)h+=`<div class="card pad"><b>Для этой команды ротации на этот день пока нет</b><div class="muted">Как только она появится, придёт уведомление.</div></div>`;
   h+=secs.filter(s=>s.note).map(s=>`<div class="n" style="background:${s.noteBg||'#E8B4B8'};padding:8px 12px;border-radius:12px;font-weight:700;font-size:13px">${esc(s.note)}</div>`).join('');
-  S.rotMode=S.rotMode||'timeline';
-  h+=`<div class="seg rot-modes"><button data-rmode="timeline" class="${S.rotMode==='timeline'?'on':''}">🕑 По времени</button><button data-rmode="zones" class="${S.rotMode==='zones'?'on':''}">🗂 По зонам</button></div>`;
   if(S.rotMode==='timeline'){
     const sorted=secs.slice().sort((a,b)=>parseRange(a.title)[0]-parseRange(b.title)[0]);
     h+=`<div class="rot-schedule">${sorted.map(s=>{const range=parseRange(s.title),title=s.title==='Весь день'?'Весь день · 10:00–'+fmtH(S.dayEnd):s.title.replace(/^.*·\s*/,'');return `<section class="rot-slot"><div class="rot-time"><b>${fmtH(range[0])}</b><span>до ${fmtH(range[1])}</span></div><div class="rot-slot-body">${(s.rows||[]).map(r=>zoneCard(r.zone,[{range,title,people:r.people||[],steps:r.steps}],S.team==='W'?'#7E98AE':areaOf(r.zone).c)).join('')}</div></section>`}).join('')}</div>`;
@@ -57,6 +54,7 @@ async function rotView(){
     secs.forEach(s=>{const range=parseRange(s.title);s.rows.forEach(r=>{if(!byZone[r.zone]){byZone[r.zone]=[];order.push(r.zone)}byZone[r.zone].push({range,title:s.title==='Весь день'?'Весь день · 10:00–'+fmtH(S.dayEnd):s.title.replace(/^.*·\s*/,''),people:r.people,steps:r.steps})})});
     h+=byArea(order,z=>z).map(({a,items})=>`<details class="area" data-ar="r${a.k}" ${S.areaOpen['r'+a.k]===false?'':'open'}>${areaHead(a,items.length+' '+(items.length===1?'зона':'зоны'))}<div class="ab" style="background:${a.d}">${items.map(z=>zoneCard(z,byZone[z],S.team==='W'?'#7E98AE':a.c)).join('')}</div></details>`).join('');
   }
+  if(rsrc)h+=`<details class="rot-img"><summary>📷 Ротация картинкой <span class="muted">— нажми, чтобы посмотреть</span></summary><button class="card rimg" id="rimg" aria-label="Увеличить картинку ротации"><img src="${esc(rsrc)}" alt="Ротация картинкой" loading="lazy"><span>🔍 Нажми, чтобы увеличить</span></button></details>`;
   if(rot.legend&&secs.length)h+=`<div class="card pad muted">${rot.legend.map(esc).join('<br>')}</div>`;
   // личная пометка
   const nt=await sb.from('rot_notes').select('note').eq('day',S.day).maybeSingle();
@@ -95,7 +93,7 @@ function bindRot(rot){
 
 // ---------- новый день ----------
 function rotNew(){
-  dgxSheet('➕ Новая ротация',async(box,paint,close)=>{
+  uiSheet('➕ Новая ротация',async(box,paint,close)=>{
     const all=(await sb.from('rotations').select('day').order('day',{ascending:false}).limit(60)).data||[];
     const next=new Date(Date.now()+864e5);const dflt=iso(next);
     box.innerHTML=`<label>На какой день<input id="n_d" type="date" value="${dflt}"></label>
@@ -199,7 +197,7 @@ async function rotEditor(day,D,isNew){
   let roster=null;try{const r=await sb.from('roster').select('full_name').order('full_name');if(!r.error)roster=(r.data||[]).map(x=>x.full_name)}catch(e){}
   let team=S.team&&D.teams[S.team]?S.team:'R';
   const zones=[...new Set([...Object.keys(ZC),'Метро','Лучный тир','Золото','Альфа'])];
-  dgxSheet((isNew?'➕ Ротация · ':'✏️ Ротация · ')+dayLabel(day),(box,paint,close)=>{
+  uiSheet((isNew?'➕ Ротация · ':'✏️ Ротация · ')+dayLabel(day),(box,paint,close)=>{
     const secHtml=()=>(D.teams[team]||[]).map((s,si)=>{
       const base=`teams.${team}.${si}`;
       return `<div class="card pad col" style="border-left:8px solid ${s.noteBg||'#E8B4B8'}">
@@ -317,7 +315,7 @@ function todayPostPlan(rot,mine,now){
 }
 function todayRotationCard(rot,mine,error){
   const msg=text=>'<div class="card pad muted">'+text+'</div>';
-  if(error)return msg('Не удалось загрузить ротацию.');
+  if(error)return msg('Не удалось загрузить ротацию. <button class="btn ghost" type="button" onclick="todayView()">↻ Повторить</button>');
   if(!rot)return msg('Ротация ещё не опубликована.');
   const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':').map(Number);
   const plan=todayPostPlan(rot,mine,parts[0]+parts[1]/60);

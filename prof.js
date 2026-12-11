@@ -33,7 +33,7 @@ function gmProfile(id){
   if(S.me&&id===S.me.id&&window.dqPing)dqPing('pet');
   const L=gmLv(row.xp);
   const real=(row.ach||[]).filter(a=>gmReal(a)&&!/^(adm|trn|spec|evt):/.test(a.c)).map(a=>gmDef(a));
-  dgxSheet(esc(row.full_name||'Профиль'),(box)=>{
+  uiSheet(esc(row.full_name||'Профиль'),(box)=>{
     const pet=typeof petCfg==='function'&&petCfg(row);
     box.innerHTML=`<div class="card gmh"><div class="gmhr"><div class="gmav">${av(row,84)}</div><div style="flex:1;min-width:0"><div class="gmn">${gmName(row.full_name||'',row,{lv:false})}</div>${gmTitleHtml(row)}
       <div style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">${gmLvChip(row,true)}${row.lvl_text?'':`<span><b>${esc(GM_RANKS[L.r].full)}</b><br><span class="muted">Уровень ${L.n} из 50</span></span>`}</div></div></div>
@@ -44,7 +44,7 @@ function gmProfile(id){
     ${real.length?`<div class="shelf"><div class="shl">🏅 Достижения · ${real.length}</div><div class="bdgs">${real.map(d=>`<span class="bdg" title="${esc(d.d||'')}"><i>${gmIc(d.ic,18)}</i><b>${esc(d.n)}</b></span>`).join('')}</div></div>`:''}`;
   },()=>{});
 }
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pid]');if(!b||e.target.closest('.gtip,button:not(.tmr),a,label,select,input,textarea,.avcam'))return;if(b.closest('.dgxs,.dgx-sheet')&&b.classList.contains('gmav'))return;if(S.gm&&S.gm.by[b.dataset.pid])gmProfile(b.dataset.pid)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pid]');if(!b||e.target.closest('.gtip,button:not(.tmr),a,label,select,input,textarea,.avcam'))return;if(b.closest('.ov')&&b.classList.contains('gmav'))return;if(S.gm&&S.gm.by[b.dataset.pid])gmProfile(b.dataset.pid)});
 function gmTeamTab(box){
   const rows=(S.gm.rows||[]).filter(r=>r.full_name&&r.full_name!=='Тест Системы').slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name),'ru'));
   const paint=q=>{
@@ -111,7 +111,7 @@ function gmAboutPark(){
   const achs=rows.reduce((n,r)=>n+(r.ach||[]).filter(a=>!String(a.c).startsWith('gx:')).length,0);
   const ver=(document.querySelector('script[src*="app.js"]')||{src:''}).src.split('?v=')[1]||'';
   const me=typeof gmMe==='function'?gmMe():null,got=me&&(me.ach||[]).some(a=>a.c==='love');
-  dgxSheet('О парке Дримвуд',async(box)=>{
+  uiSheet('О парке Дримвуд',async(box)=>{
     try{if(!S.periods)await loadPeriods()}catch(e){}
     const st=gmParkNow();
     let pages=[];try{const r=await sb.from('kb_pages').select('*').eq('category','Аттракционы').order('title');pages=r.data||[]}catch(e){}

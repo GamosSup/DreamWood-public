@@ -105,8 +105,8 @@ async function gxWear(id){
 async function gxItemMenu(id,after){
   await ensurePeople();
   const it=GX_BY[id];
-  dgxSheet(esc(it.n),(box,paint,close)=>{
-    const people=(S.dg.people||[]).filter(p=>p.id!==S.me.id).slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name),'ru'));
+  uiSheet(esc(it.n),(box,paint,close)=>{
+    const people=(S.allPeople||[]).filter(p=>p.id!==S.me.id).slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name),'ru'));
     box.innerHTML=`<div style="text-align:center">${gxPrev(id,130)}</div>
     <button class="btn" id="gi_wear">✨ Надеть</button>
     <div class="card pad col"><b>🎁 Подарить коллеге</b><div class="muted">Вещь перейдёт к нему, а у тебя её больше не будет. Если у коллеги такая уже есть, подарить не получится.</div>
@@ -206,7 +206,7 @@ async function gmGachaTab(box){
      <div class="muted" style="text-align:center">Гарантия редкого или выше: через <b>${left}</b> ${((x)=>x%10===1&&x!==11?'крутку':x%10>=2&&x%10<=4&&(x<12||x>14)?'крутки':'круток')(left)}.</div></div>
     <div class="card pad col"><b>Ежедневная награда</b>${gxCells(inf.streak||0,inf.claimed)}<div class="muted">${inf.claimed?'Сегодняшняя награда получена. Приходи завтра!':'Заходи в приложение каждый день и получай билеты.'} На 7-й день подряд будет золотой билет. Пропустишь день: серия начнётся заново.${inf.streak?` Сейчас серия: <b>${inf.streak}</b>.`:''}</div></div>
     <div class="card pad col"><b>Передать билеты коллеге</b><div class="muted">Можно подарить свои билеты для круток. Золотые не передаются.</div>
-     <select id="gx_to"><option value="">— кому —</option>${(S.dg&&S.dg.people||[]).filter(p=>p.id!==S.me.id).slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name),'ru')).map(p=>`<option value="${p.id}">${esc(p.full_name)}</option>`).join('')}</select>
+     <select id="gx_to"><option value="">— кому —</option>${(S.allPeople||[]).filter(p=>p.id!==S.me.id).slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name),'ru')).map(p=>`<option value="${p.id}">${esc(p.full_name)}</option>`).join('')}</select>
      <div class="two"><input id="gx_n" type="number" min="1" max="${Math.max(1,inf.tickets)}" value="1" inputmode="numeric" aria-label="Сколько билетов"><button class="btn" id="gx_give" ${inf.tickets>0?'':'disabled'}>Передать</button></div><div class="err" id="gx_ge"></div>
      ${(inf.gifts&&inf.gifts.length)?`<div class="muted">${inf.gifts.map(g=>g.in?`🎁 ${esc(g.from||'Коллега')} передал(а) тебе ${g.n} 🎟`:`➡️ Ты передал(а) ${esc(g.to||'коллеге')} ${g.n} 🎟`).join('<br>')}</div>`:''}</div>
     ${(inf.recent&&inf.recent.length)?`<div class="card pad col"><b>Последние выпадения</b><div class="gxrec">${inf.recent.map(x=>`<div class="gxrc" title="${esc((GX_BY[x.code]||{}).n||'')}"><i class="gxdot" style="background:${gxRc(x.rarity)}"></i><span>${gxPrev(x.code,46)}</span>${x.dup?'<small>дубль</small>':''}${x.gold?'<small>🏅</small>':''}</div>`).join('')}</div></div>`:''}
@@ -216,7 +216,7 @@ async function gmGachaTab(box){
     ${byR.map(({r,L})=>`<details class="area gmg" ${r<=2?'open':''}><summary class="ah" style="background:var(--tab)"><span class="ahn"><i class="gxdot" style="background:${gxRc(r)}"></i> ${GX_R[r][0]}</span><span class="pill" style="background:#FFFDF9;align-self:center">${L.filter(x=>gxOwn(x[0])).length} / ${L.length}</span></summary><div class="gops" style="padding:8px">${L.map(([id,,k,n])=>{const ow=gxOwn(id),secret=r===6;return `<button class="gop gxit${ow?'':' lk'}" data-i="${id}"><span class="gopv">${ow?gxPrev(id,78):'<span style="font-size:30px;opacity:.5">?</span>'}</span><span class="gopn">${ow||!secret?esc(n):'???'}</span>${ow?'':'<span class="gopl">пока нет</span>'}</button>`}).join('')}</div></details>`).join('')}`;
     box.querySelector('#gx_pull').onclick=()=>pull(false);
     box.querySelector('#gx_give_top').onclick=()=>{const target=box.querySelector('#gx_to');if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.focus({preventScroll:true})}};
-    box.querySelector('#gx_item_top').onclick=()=>{const items=GXI.filter(x=>gxOwn(x[0]));if(!items.length)return toast('Пока нет вещей, которые можно подарить',2400);dgxSheet('Выбери вещь для подарка',(panel,_render,close)=>{panel.innerHTML=`<div class="muted">Выбери вещь из своей коллекции. Перед передачей можно будет выбрать получателя.</div><div class="gops">${items.map(([id,,k,n])=>`<button type="button" class="gop gxit" data-gift-item="${esc(id)}"><span class="gopv">${gxPrev(id,60)}</span><span class="gopn">${esc(n)}</span></button>`).join('')}</div>`;panel.querySelectorAll('[data-gift-item]').forEach(button=>button.onclick=()=>{const id=button.dataset.giftItem;close(false);gxItemMenu(id,()=>{if(box.isConnected)paint()})})},()=>{})};
+    box.querySelector('#gx_item_top').onclick=()=>{const items=GXI.filter(x=>gxOwn(x[0]));if(!items.length)return toast('Пока нет вещей, которые можно подарить',2400);uiSheet('Выбери вещь для подарка',(panel,_render,close)=>{panel.innerHTML=`<div class="muted">Выбери вещь из своей коллекции. Перед передачей можно будет выбрать получателя.</div><div class="gops">${items.map(([id,,k,n])=>`<button type="button" class="gop gxit" data-gift-item="${esc(id)}"><span class="gopv">${gxPrev(id,60)}</span><span class="gopn">${esc(n)}</span></button>`).join('')}</div>`;panel.querySelectorAll('[data-gift-item]').forEach(button=>button.onclick=()=>{const id=button.dataset.giftItem;close(false);gxItemMenu(id,()=>{if(box.isConnected)paint()})})},()=>{})};
     const gv=box.querySelector('#gx_give');
     if(gv)gv.onclick=async()=>{
       const to=box.querySelector('#gx_to').value,n=parseInt(box.querySelector('#gx_n').value,10),er=box.querySelector('#gx_ge');
@@ -300,7 +300,7 @@ function dqWire(box){
   box.querySelectorAll('.dq_manual').forEach(b=>b.onclick=async()=>{b.disabled=true;const r=await sb.rpc('dq_manual_complete',{p_code:b.dataset.code});if(r.error){b.disabled=false;return alert(r.error.message)}toast('Задание отмечено ✅',1500);dqFill(true)});
   const f=document.createElement('input');f.type='file';f.accept='image/*';f.style.display='none';box.appendChild(f);
   const pb=box.querySelector('.dq_ph');if(pb){pb.disabled=!!window._dqPhotoBusy;pb.onclick=()=>{if(!window._dqPhotoBusy)f.click()};f.onchange=async()=>{const file=f.files&&f.files[0];if(!file||window._dqPhotoBusy)return;window._dqPhotoBusy=true;pb.disabled=true;pb.textContent='Отправляю…';
-    try{const sm=window.dgxShrink?await dgxShrink(file,1280):file,path=S.me.id+'/'+dqMoscowDay()+'-'+Date.now()+'.jpg';
+    try{const sm=window.uiShrink?await uiShrink(file,1280):file,path=S.me.id+'/'+dqMoscowDay()+'-'+Date.now()+'.jpg';
       const up=await sb.storage.from('dqp').upload(path,sm,{contentType:'image/jpeg'});if(up.error)throw up.error;
       const r=await sb.rpc('dq_photo_submit',{p_path:path});if(r.error)throw r.error;toast('Фото отправлено на проверку 📸',2400);dqFill(true)}
     catch(e){pb.disabled=false;pb.textContent='📷 Отправить фото';alert(e.message||'Не получилось отправить фото')}finally{window._dqPhotoBusy=false}}}
@@ -319,7 +319,7 @@ async function dqFill(fresh){
     window._dqP=null;
     if(r.error||!r.data){await new Promise(z=>setTimeout(z,800));if(version!==(window._dqV||0))return;r=await dqStatus()}
     const bx=document.getElementById('dqbox');if(!bx||version!==(window._dqV||0))return;
-    if(r.error||!r.data){if(!dqCache())bx.innerHTML='<div class="card pad col dqc"><b>🎯 Задания дня</b><div class="muted">Не загрузилось. Потяни вниз, чтобы обновить.</div></div>';return}
+    if(r.error||!r.data){if(!dqCache()){bx.innerHTML='<div class="card pad col dqc"><b>🎯 Задания дня</b><div class="muted">Не удалось загрузить задания. Проверь соединение и попробуй ещё раз.</div><button class="btn ghost" id="dq_retry" type="button">↻ Повторить</button></div>';const rb=bx.querySelector('#dq_retry');if(rb)rb.onclick=()=>dqFill(true)}return}
     window._dqS=r.data;try{localStorage.setItem(dqKey(),JSON.stringify({d:dqMoscowDay(),s:r.data}))}catch(e){}
     bx.innerHTML=dqHtml(r.data);dqWire(bx);
   }catch(e){}

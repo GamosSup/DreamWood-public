@@ -174,7 +174,7 @@ async function noteView(local){
 // ---------- месяц: календарь с графиком, доработками и итогами часов ----------
 function nbMonth(){
   const P=S.pl;
-  dgxSheet('📆 Месяц',async(box,paint,close)=>{
+  uiSheet('📆 Месяц',async(box,paint,close)=>{
     const today=iso(new Date()),m=P.m||new Date(),y=m.getFullYear(),mo=m.getMonth(),first=iso(new Date(y,mo,1)),last=iso(new Date(y,mo+1,0)),n=new Date(y,mo+1,0).getDate(),lead=(new Date(y,mo,1).getDay()+6)%7,me=S.me.id;
     const [tq,mk,ot,pf]=await Promise.all([
       sb.from('todos').select('id,due,done,kind').eq('user_id',me).gte('due',first).lte('due',last),
@@ -204,7 +204,7 @@ function plEdit(x,day){
   const P=S.pl,ext=P.ext!==false;
   const f=x?{...x,subs:(x.subs||[]).map(s=>({...s}))}:{body:P.prefill||'',kind:'task',due:day||null,due_time:null,due_end:null,note:'',prio:0,tag:'',subs:[]};
   P.prefill='';
-  dgxSheet(x?'✏️ Запись':'➕ Новая запись',(box,paint,close)=>{
+  uiSheet(x?'✏️ Запись':'➕ Новая запись',(box,paint,close)=>{
     const tags=[...new Set((S.plTags||[]).filter(Boolean))];
     box.innerHTML=`<div class="mpick k3">${Object.entries(PL_K).map(([k,v])=>`<button data-pk="${k}" class="${f.kind===k?'on':''}" style="flex:1 1 30%;min-width:0;padding:0 6px;background:${k==='deadline'?'#F3C9C3':k==='event'?'#CFE0EE':'#F5E2A8'};color:#3B2A35"><b>${v[0]}</b> ${v[1]}</button>`).join('')}</div>
     <label>Что <input id="pl_b" value="${esc(f.body)}" placeholder="Например: сдать отчёт, заказать форму"></label>
@@ -256,7 +256,7 @@ function plEdit(x,day){
 // ---------- окно привычки ----------
 function hbEdit(x){
   const f=x?{...x,days:[...(x.days||[])]}:{title:'',icon:HB_IC[0],days:[1,2,3,4,5,6,7]};
-  dgxSheet(x?'✏️ Привычка':'🔥 Новая привычка',(box,paint,close)=>{
+  uiSheet(x?'✏️ Привычка':'🔥 Новая привычка',(box,paint,close)=>{
     box.innerHTML=`<label>Название <input id="hb_t" value="${esc(f.title)}" maxlength="60" placeholder="Например: выпить воды, разминка"></label>
     <div><b style="font-size:14px">Значок</b><div class="plf hbic" style="margin-top:6px">${HB_IC.map(i=>`<button data-ic="${i}" class="${f.icon===i?'on':''}">${i}</button>`).join('')}</div></div>
     <div><b style="font-size:14px">В какие дни</b><div class="plf" style="margin-top:6px">${WDN.map((n,i)=>`<button data-dy="${i+1}" class="${f.days.includes(i+1)?'on':''}">${n}</button>`).join('')}</div>

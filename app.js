@@ -283,16 +283,16 @@ function pendingView(){
   $('#chk').onclick=()=>boot();$('#out').onclick=()=>sb.auth.signOut().then(()=>{clearCache();S.me=null;boot()});
 }
 nav.onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.tab)};
-const VIEWS={msg:()=>msgView(),sch:schView,afisha:afishaView,dg:dgView,staff:staffView,set:settingsView};
+const VIEWS={msg:()=>msgView(),sch:schView,afisha:afishaView,staff:staffView,set:settingsView};
 VIEWS.ap=()=>VIEWS[S.sub.ap]();VIEWS.park=()=>VIEWS[S.sub.park]();
 VIEWS.team=()=>{if(!isAdmin())S.sub.team='contacts';return VIEWS[S.sub.team]()};
 function subBar(g,cur){const L={ap:[['req','📨','Заявки'],['fix','🛠','Поломки'],['inc','🚨','Происшествия'],['wo','🗑','Списание'],['msg','✉️','Написать сообщение']],park:[['news','📰','Новости'],['afisha','🎟️','Афиша']],team:[['contacts','📞','Контакты'],...(isAdmin()?[['staff','👥','Сотрудники']]:[])]}[g];if(!L||L.length<2)return '';const b=S.badges||{};
   return `<div class="seg subbar">${L.map(([k,ic,n])=>`<button data-sub="${k}" class="${k===cur?'on':''}">${ic} ${n}${b[k]&&k!==cur?` <i class="sbn">${b[k]}</i>`:''}</button>`).join('')}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b&&S.me)go(b.dataset.sub)});
-const MORE_TABS=['quiz','quiz_review','shift','park','kb','team','grid','feedback','todo','set','newbie','thanks','game','pet','dg','mood','sch','personnel','personnel_team','admissions','dq_catalog','handover','replacement','animation_schedule','world'];
+const MORE_TABS=['quiz','quiz_review','shift','park','kb','team','grid','feedback','todo','set','newbie','thanks','game','pet','mood','sch','personnel','personnel_team','admissions','dq_catalog','handover','replacement','animation_schedule','world'];
 const SUBG={req:'ap',fix:'ap',inc:'ap',wo:'ap',msg:'ap',news:'park',afisha:'park',contacts:'team',staff:'team'};
 const onTab=k=>SUBG[k]?(S.tab===SUBG[k]&&S.sub[SUBG[k]]===k):S.tab===k;
-function go(t){if(t==='gold')t='pet';const requested=t;if(t==='animation_admin'||t.startsWith('animation_'))S.department='animation';else if(!['world','staff','team'].includes(t))S.department='park';if(window.animationShellSync)animationShellSync(t);if(t!=='pet'&&window.goldStop)goldStop();if(SUBG[t]){S.sub[SUBG[t]]=t;t=SUBG[t]}if(!VIEWS[t]||(t==='dg'&&!isManager()))t='today';S.tab=t;S.offline=0;S.swapPending=1;document.body.dataset.tab=S.sub[t]||t;
+function go(t){if(t==='gold')t='pet';const requested=t;if(t==='animation_admin'||t.startsWith('animation_'))S.department='animation';else if(!['world','staff','team'].includes(t))S.department='park';if(window.animationShellSync)animationShellSync(t);if(t!=='pet'&&window.goldStop)goldStop();if(SUBG[t]){S.sub[SUBG[t]]=t;t=SUBG[t]}if(!VIEWS[t])t='today';S.tab=t;S.offline=0;S.swapPending=1;document.body.dataset.tab=S.sub[t]||t;
   nav.querySelectorAll('button').forEach(b=>{const g=window.dwLagunaGroup?dwLagunaGroup(t):'';const on=b.dataset.tab===t||(g&&b.classList.contains('lag-mob')&&b.dataset.tab===g)||(b.dataset.tab==='more'&&MORE_TABS.includes(t)&&!g);b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0);app.scrollTop=0;
   if(t==='rot'&&window.dqPing)dqPing('rot');
   if(requested==='pet'&&window.dqPing)dqPing('pet');
@@ -311,14 +311,14 @@ function go(t){if(t==='gold')t='pet';const requested=t;if(t==='animation_admin'|
   dwQueueBoot();
   if(Date.now()-(S.ruAt||0)>25000)dwQueueUnread();else v.then(()=>S.tab===t&&markSeen(),()=>{});
   return v}
-const NKNOWN=new Set(['req','fix','inc','wo','news','afisha','staff','rot','dg','shift','set','feedback']);
+const NKNOWN=new Set(['req','fix','inc','wo','news','afisha','staff','rot','shift','set','feedback']);
 const NLK=l=>{l=String(l||'');return l.startsWith('rot:')?'rot':l.startsWith('checkin')?'':l};
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-function paintBell(){const el=$('#bellN');if(!el)return;const tot=(S.unread||0)+(S.due||[]).length+(S.ckPending?1:0)+(S.moodN||0);el.hidden=!tot;el.textContent=tot>9?'9+':tot}
+function paintBell(){const el=$('#bellN');if(!el)return;const tot=(S.unread||0)+(S.ckPending?1:0)+(S.moodN||0);el.hidden=!tot;el.textContent=tot>9?'9+':tot}
 // красные кружки у пунктов меню: считаем непросмотренные уведомления по разделам (+ «База знаний» и «График» — по изменениям)
 function paintBadges(){
   const c=k=>(S.nl||[]).filter(x=>x.k===k).length,B={};
-  ['req','fix','inc','wo','news','afisha','staff','rot','dg','shift','set','feedback','newbie','thanks','quiz'].forEach(k=>B[k]=c(k));
+  ['req','fix','inc','wo','news','afisha','staff','rot','shift','set','feedback','newbie','thanks','quiz'].forEach(k=>B[k]=c(k));
   B.contacts=0;B.kb=S.kbNew||0;B.sch=S.schNew||0;
   B.msg=S.msgN||0;B.ap=B.req+B.fix+B.inc+B.wo+B.msg;B.park=B.news+B.afisha;B.team=(isAdmin()?B.staff:0)+B.thanks;B.today=0;B.grid=0;
   B.more=B.shift+B.park+B.kb+B.team+B.set+B.feedback+B.newbie;
@@ -354,11 +354,10 @@ async function refreshUnreadData(uid){
   const Q=p=>Promise.resolve(p).then(x=>x,e=>({error:e,data:null,count:0})),mgr=isManager(),td=parkToday();
   let ks=lsGet('dw_seen_kb');if(!ks){ks=new Date().toISOString();lsSet('dw_seen_kb',ks);S.kbNew=0;ks=null}
   // все независимые запросы идут одновременно (раньше шли цепочкой — это были лишние секунды на каждом переходе)
-  const [n,r,p,dq,rq,fx,kq,mq,dmq,animApproved]=await Promise.all([
+  const [n,r,p,rq,fx,kq,mq,dmq,animApproved]=await Promise.all([
     Q(sb.from('notifications').select('id,kind,link,created_at')),
     Q(sb.from('notif_reads').select('notif_id').eq('user_id',S.me.id)),
     Q(isAdmin()?sb.from('profiles').select('id').eq('status','pending'):{data:[]}),
-    Q(mgr?sb.from('dg_tasks').select('id,title,deadline,assignees').eq('done',false).not('deadline','is',null):{data:[]}),
     Q(sb.from('requests').select('id,status,peer_id').in('status',['peer','pending'])),
     Q(mgr?sb.from('repairs').select('id',{count:'exact',head:true}).eq('status','new'):{count:0}),
     Q(ks?sb.from('kb_pages').select('id,updated_by').gt('updated_at',ks):{data:[]}),
@@ -372,7 +371,6 @@ async function refreshUnreadData(uid){
   try{if(isAdmin()){const ma=await sb.from('mood_alerts').select('id',{count:'exact',head:true}).is('read_at',null);S.moodN=ma.error?0:(ma.count||0)}else S.moodN=0}catch(e){S.moodN=0}
   S.ckPending=false;
   try{if(!n.error&&(n.data||[]).some(x=>x.kind==='checkin'&&x.link==='checkin:'+td)){const c=await sb.from('checkins').select('at').eq('user_id',S.me.id).eq('day',td).maybeSingle();S.ckPending=!c.data}}catch(e){}
-  try{if(!mgr)throw 0;const lim=iso(new Date(Date.now()+864e5));S.due=(dq.data||[]).filter(t=>(t.assignees||[]).includes(S.me.id)&&t.deadline<=lim).sort((a,b)=>a.deadline<b.deadline?-1:1)}catch(e){S.due=[]}
   const animationIds=new Set((animApproved.data||[]).map(x=>x.user_id));
   S.pending=(p.data||[]).filter(x=>!animationIds.has(x.id)).length;
   try{const n2=(rq.data||[]).filter(x=>(x.status==='pending'&&canMng())||(x.status==='peer'&&x.peer_id===S.me.id)).length;
@@ -472,7 +470,7 @@ async function openBell(){
   const [pinsH,n,r,ckq]=await Promise.all([bellPins(),sb.from('notifications').select('*').order('created_at',{ascending:false}).limit(50),sb.from('notif_reads').select('notif_id').eq('user_id',S.me.id),sb.from('checkins').select('day,at').eq('user_id',S.me.id).order('day',{ascending:false}).limit(40)]);
   const cks=new Map((ckq.data||[]).map(c=>[c.day,c.at])),todayIso=parkToday(),tm=t=>new Date(t).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
   const seen=new Set((r.data||[]).map(x=>x.notif_id)),clr=lsGet('dw_nclear'),clt=clr?new Date(clr).getTime():0,list=(n.data||[]).filter(x=>new Date(x.created_at).getTime()>clt);
-  const ov=document.createElement('div');ov.className='ov';ov.innerHTML=`<div class="sheet"><div class="sh"><button class="x" id="bk" aria-label="Назад">←</button><b>Уведомления</b>${list.length?'<button class="x" id="ncl" style="width:auto;padding:0 12px;font-size:13px;font-weight:700">Очистить</button>':'<span></span>'}</div><div class="sb">${pinsH}${moodH}${(S.due||[]).map(t=>{const od=t.deadline<parkToday(),td=t.deadline===parkToday();return `<div class="nt new" style="border-left:6px solid ${od?'#E08A7A':'#E6CC8F'}"><div class="ni">⏰</div><div class="nb"><b>${od?'Просрочена':td?'Срок сегодня':'Срок завтра'}: ${esc(t.title)}</b><div class="muted" style="margin-top:4px">📅 ${dgFmt(t.deadline)} · <a href="#" class="lnk" data-l="dg">открыть доску</a></div></div></div>`}).join('')}${list.map(x=>{if(x.kind==='checkin'){const day=String(x.link||'').slice(8),ck=cks.get(day),pend=!ck&&day===todayIso;return `<div class="nt ckn ${ck?'done':pend?'pend':'miss'}" data-id="${x.id}" ${pend?'data-ck="1"':''}><div class="ni">${ck?'✅':'☀️'}</div><div class="nb"><b>${ck?'Выход на смену подтверждён':pend?'Ты сегодня на смене?':'Выход не подтверждён'}</b>${seen.has(x.id)||pend?'':'<span class="newb">новое</span>'}<div class="nbody">${ck?'Подтверждено в '+tm(ck):pend?'Нажми на это сообщение, чтобы подтвердить.':dayLabel(day)}</div><div class="muted" style="margin-top:4px">${ago(x.created_at)}</div></div></div>`}
+  const ov=document.createElement('div');ov.className='ov';ov.innerHTML=`<div class="sheet"><div class="sh"><button class="x" id="bk" aria-label="Назад">←</button><b>Уведомления</b>${list.length?'<button class="x" id="ncl" style="width:auto;padding:0 12px;font-size:13px;font-weight:700">Очистить</button>':'<span></span>'}</div><div class="sb">${pinsH}${moodH}${list.map(x=>{if(x.kind==='checkin'){const day=String(x.link||'').slice(8),ck=cks.get(day),pend=!ck&&day===todayIso;return `<div class="nt ckn ${ck?'done':pend?'pend':'miss'}" data-id="${x.id}" ${pend?'data-ck="1"':''}><div class="ni">${ck?'✅':'☀️'}</div><div class="nb"><b>${ck?'Выход на смену подтверждён':pend?'Ты сегодня на смене?':'Выход не подтверждён'}</b>${seen.has(x.id)||pend?'':'<span class="newb">новое</span>'}<div class="nbody">${ck?'Подтверждено в '+tm(ck):pend?'Нажми на это сообщение, чтобы подтвердить.':dayLabel(day)}</div><div class="muted" style="margin-top:4px">${ago(x.created_at)}</div></div></div>`}
     const lg=(x.body||'').length>160;return `<div class="nt ${seen.has(x.id)?'':'new'}" data-id="${x.id}"><div class="ni">${NI[x.kind]||'🔔'}</div><div class="nb"><b>${esc(x.title)}</b>${seen.has(x.id)?'':'<span class="newb">новое</span>'}<div class="nbody ${lg?'cl':''}">${esc(x.body||'')}</div><div class="muted" style="margin-top:4px">${ago(x.created_at)}${lg?' · <a href="#" class="more">читать полностью</a>':''}${x.link?` · <a href="#" class="lnk" data-l="${esc(x.link)}">открыть</a>`:''}</div></div></div>`}).join('')||'<div class="muted" style="padding:20px">Пока ничего нового</div>'}</div></div>`;
   document.body.appendChild(ov);document.body.style.overflow='hidden';
   if(moodIds.length){sb.from('mood_alerts').update({read_at:new Date().toISOString()}).in('id',moodIds).then(()=>{S.moodN=0;paintBell()},()=>{})}
@@ -525,7 +523,7 @@ function zoneCard(zone,blocks,c){
 // сотрудник нажал на дату: заявка (отгул/ДО/больничный/отпуск) или личный комментарий
 function dayModal(k){
   const me=S.me.id,mk=S.marks[k],pd=S.pendDay[k];
-  dgxSheet(dayLabel(k),(box,paint,close)=>{
+  uiSheet(dayLabel(k),(box,paint,close)=>{
     const L={otgul:['🏖','Отгул'],do:['📌','ДО'],sick:['🤒','Больничный'],vac:['🌴','Отпуск']};
     box.innerHTML=`${!mk&&!hasPersonalLen(k,S.lenSet,S.lenSince)&&perLabel(k)?`<div class="muted">🕘 Смена: ${perLabel(k)}</div>`:''}${mk?`<div class="card pad" style="background:${KINDS[mk.kind][1]}"><b>${KINDS[mk.kind][2]}</b>${mk.note?`<div class="muted">${esc(mk.note)}</div>`:''}<div class="muted">Поставлено в графике. Изменить может руководитель.</div></div>`:''}
     ${pd?`<div class="card pad col" style="border:2px dashed var(--ink)"><b>⏳ Отправлено на согласование: ${esc((KINDS[pd.kind]||[])[2]||pd.kind)}</b><div class="muted">${dRange(pd)}</div><button class="btn ghost" id="dm_cn">Отменить заявку</button></div>`
@@ -563,7 +561,7 @@ const KINDS={off:['ВЫХ','#E8DCCB','Выходной'],otgul:['ОТ','#E4B5A3'
 // руководитель выбирает день в графике: окно с выбором (выходной, отгул, ДО, больничный, отпуск, рабочий)
 function markModal(k,after){
   const mk=S.marks[k],uid=S.viewUser;let pick=mk?.kind||'';
-  dgxSheet(dayLabel(k),(box,paint,close)=>{
+  uiSheet(dayLabel(k),(box,paint,close)=>{
     box.innerHTML=`<div class="muted">${esc((S.people.find(p=>p.id===uid)||S.me).full_name||'')}</div>
     <b>Что поставить в графике</b>
     <div class="mpick">${Object.entries(KINDS).map(([c,v])=>`<button data-m="${c}" style="background:${v[1]}" class="${pick===c?'on':''}"><b>${v[0]}</b> ${v[2]}</button>`).join('')}<button data-m="" style="background:#fff;border:1px solid #ccc" class="${pick===''?'on':''}"><b>—</b> Рабочий день</button></div>
@@ -717,7 +715,7 @@ async function staffView(){
     sel.style.outline='2px solid var(--sage)';setTimeout(()=>sel.style.outline='',900)});
   app.querySelectorAll('[data-tm]').forEach(sel=>sel.onchange=async()=>{
     const r=await sb.from('profiles').update({team:sel.value||null}).eq('id',sel.dataset.tm);if(r.error){alert('Не удалось сменить команду: '+r.error.message);return staffView()}
-    const x=ap.find(y=>y.id===sel.dataset.tm);if(x)x.team=sel.value||null;S.people=[];S.dg.people=[];
+    const x=ap.find(y=>y.id===sel.dataset.tm);if(x)x.team=sel.value||null;S.people=[];S.allPeople=[];
     sel.style.outline='2px solid var(--sage)';setTimeout(()=>sel.style.outline='',900)});
   $('#stq')?.addEventListener('input',e=>{const t=nrmQ(e.target.value).split(/\s+/).filter(Boolean);
     app.querySelectorAll('[data-ps]').forEach(i=>{const b=i.closest('.col');if(!b)return;const txt=nrmQ(b.textContent+' '+[...b.querySelectorAll('input')].map(x=>x.value).join(' '));b.style.display=t.every(w=>txt.includes(w))?'':'none'})});
@@ -731,153 +729,9 @@ async function staffView(){
 }
 // ---------- Настройки ----------
 
-// ---------- DreamGile ----------
-const PRI={low:['Низкий','#B7CFC4'],normal:['Обычный','#BCC8D6'],high:['Высокий','#F3C29B'],urgent:['Срочно','#E08A7A']};
-const LBL=['#C9D4B0','#E6CC8F','#B7CFC4','#D3BFD0','#BCC8D6','#E4B5A3'];
-S.dg={board:null,mine:false,rt:false};
+// ---------- Общий кэш сотрудников ----------
 const ini=n=>(String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('')||'?').toUpperCase();
-const pname=id=>(S.dg.people||[]).find(p=>p.id===id)?.full_name||'—';
-const dgFmt=d=>d?new Date(d+'T12:00:00').toLocaleDateString('ru',{day:'numeric',month:'short'}):'';
-const dgOver=t=>t.deadline&&!t.done&&t.deadline<iso(new Date());
-async function dgLoad(){
-  S.offline=0;
-  const [b,p]=await Promise.all([cq('dgb',()=>sb.from('dg_boards').select('*').order('created_at')),cq('dgp',()=>sb.from('profiles').select('id,full_name,tab_no').eq('status','approved').order('full_name'))]);
-  S.dg.boards=b.data||[];S.dg.people=p.data||[];
-  if(!S.dg.board||!S.dg.boards.find(x=>x.id===S.dg.board))S.dg.board=S.dg.boards[0]?.id;
-  S.dg.cols=[];S.dg.tasks=[];S.dg.cl={};S.dg.cm={};
-  if(!S.dg.board)return;
-  const [c,t]=await Promise.all([cq('dgc'+S.dg.board,()=>sb.from('dg_columns').select('*').eq('board_id',S.dg.board).order('pos')),cq('dgt'+S.dg.board,()=>sb.from('dg_tasks').select('*').eq('board_id',S.dg.board).eq('archived',false).order('pos'))]);
-  S.dg.cols=c.data||[];S.dg.tasks=t.data||[];
-  const ids=S.dg.tasks.map(x=>x.id);if(!ids.length)return;
-  const [cl,cm,fl]=await Promise.all([sb.from('dg_checklist').select('task_id,done').in('task_id',ids),sb.from('dg_comments').select('task_id').in('task_id',ids),sb.from('dg_files').select('task_id').in('task_id',ids)]);S.dg.fl={};(fl.data||[]).forEach(x=>S.dg.fl[x.task_id]=(S.dg.fl[x.task_id]||0)+1);
-  (cl.data||[]).forEach(x=>{const o=S.dg.cl[x.task_id]||(S.dg.cl[x.task_id]=[0,0]);o[1]++;if(x.done)o[0]++});
-  (cm.data||[]).forEach(x=>S.dg.cm[x.task_id]=(S.dg.cm[x.task_id]||0)+1);
-}
-async function dgView(){
-  await dgLoad();const D=S.dg;
-  if(!D.rt){D.rt=true;try{sb.channel('dg-live').on('postgres_changes',{event:'*',schema:'public',table:'dg_tasks'},()=>{if(S.tab==='dg'&&!document.querySelector('.ov'))dgView()}).subscribe()}catch(e){}}
-  let h=head('DreamGile','Задачи команды');
-  if(!D.board){app.innerHTML=h+`<div class="card pad">Досок пока нет.${isManager()?'<br><button class="btn" id="nb" style="margin-top:10px">Создать доску</button>':''}</div>`;$('#nb')?.addEventListener('click',dgNewBoard);return}
-  h+=`<div class="two"><label style="flex:1"><select id="bsel">${D.boards.map(b=>`<option value="${b.id}" ${b.id===D.board?'selected':''}>${esc(b.title)}</option>`).join('')}</select></label>${isManager()?'<button class="btn ghost" id="nb" style="min-height:48px">+ Доска</button>':''}</div>`;
-  h+=`<div class="tabs"><button data-f="all" class="${D.mine?'':'on'}" style="background:#E3EAD2">${isManager()?'Все задачи':'Мои задачи'}</button>${isManager()?`<button data-f="mine" class="${D.mine?'on':''}" style="background:#E3EAD2">Только мои</button>`:''}${isManager()?'<button id="ac" style="background:#E3EAD2">+ Колонка</button>':''}${dgxToolbar()}</div>`;
-  h+=`<div class="two"><label style="flex:1"><input id="dq" type="search" placeholder="🔍 Поиск по задачам и людям" value="${esc(D.q||'')}"></label><button class="btn ghost" id="dod" style="min-height:48px;${D.od?'background:#E08A7A;border-color:#E08A7A':''}">⏰ Просрочено</button></div>`;
-  const last=D.cols[D.cols.length-1]?.id;
-  const vis=D.tasks.filter(t=>!D.mine||t.assignees.includes(S.me.id));
-  h+=`<div class="dgcols">${D.cols.map(c=>{const ts=vis.filter(t=>t.column_id===c.id);return `<div class="dgcol" data-col="${c.id}"><div class="dgch" style="background:${c.color||'#BCC8D6'}"><b>${esc(c.title)}</b><span class="cnt">${ts.length}</span>${isManager()?`<button class="x" data-cm="${c.id}" style="width:30px;height:30px;font-size:14px">⋯</button>`:''}</div><div class="dgtasks">${ts.map(t=>dgCard(t)).join('')||'<div class="muted" style="padding:8px">Пусто</div>'}</div>${isManager()?`<button class="btn ghost" data-add="${c.id}" style="min-height:40px;margin:0 8px 8px">+ Задача</button>`:''}</div>`}).join('')}</div>`;
-  if(!D.cols.length)h+='<div class="card pad">В доске нет колонок.'+(isManager()?' Нажми «+ Колонка».':'')+'</div>';
-  app.innerHTML=h;
-  $('#bsel').onchange=e=>{D.board=e.target.value;dgView()};$('#nb')?.addEventListener('click',dgNewBoard);
-  $('#ac')?.addEventListener('click',async()=>{const n=prompt('Название колонки');if(!n)return;const pos=(D.cols.reduce((m,c)=>Math.max(m,+c.pos),0))+1;const r=await sb.from('dg_columns').insert({board_id:D.board,title:n.trim(),pos});if(r.error)alert(r.error.message);dgView()});
-  app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{D.mine=b.dataset.f==='mine';dgView()});
-  app.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>dgOpen(null,b.dataset.add));
-  app.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{if(Date.now()-(window.__dgNoClick||0)<600)return;dgOpen(b.dataset.open)});
-  app.querySelectorAll('[data-cm]').forEach(b=>b.onclick=e=>{e.stopPropagation();dgColMenu(b.dataset.cm)});
-  const dgFilter=()=>{const q=($('#dq').value||'').trim().toLowerCase();D.q=q;app.querySelectorAll('.tk').forEach(el=>{el.style.display=(!q||el.dataset.q.includes(q))&&(!D.od||el.dataset.od==='1')?'':'none'});app.querySelectorAll('.dgcol').forEach(c=>{c.querySelector('.cnt').textContent=[...c.querySelectorAll('.tk')].filter(x=>x.style.display!=='none').length})};
-  $('#dq').oninput=dgFilter;$('#dod').onclick=()=>{D.od=!D.od;dgView()};if(D.q||D.od)dgFilter();
-  if(matchMedia('(pointer:fine)').matches)app.querySelectorAll('.tk').forEach(el=>{el.draggable=true;el.ondragstart=e=>{e.dataTransfer.setData('text/plain',el.dataset.open)}});
-  dgTouch();dgxBind();
-  app.querySelectorAll('.dgcol').forEach(el=>{el.ondragover=e=>{e.preventDefault();el.classList.add('over')};el.ondragleave=()=>el.classList.remove('over');el.ondrop=e=>{e.preventDefault();el.classList.remove('over');dgMove(e.dataTransfer.getData('text/plain'),el.dataset.col)}});
-}
-
-// перенос задач пальцем: долгое нажатие на карточку (0,4 с) → тянем в нужную колонку
-function dgTouch(){
-  const wrap=app.querySelector('.dgcols');if(!wrap)return;
-  let st=null;
-  const colAt=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest('.dgcol')};
-  const clear=()=>{app.querySelectorAll('.dgcol.over').forEach(c=>c.classList.remove('over'))};
-  const end=()=>{if(!st)return;clearTimeout(st.timer);if(st.ghost)st.ghost.remove();if(st.el)st.el.classList.remove('lift');clear();cancelAnimationFrame(st.raf);st=null};
-  const scrollLoop=()=>{if(!st||!st.on)return;const r=wrap.getBoundingClientRect();if(st.x<r.left+50)wrap.scrollLeft-=12;else if(st.x>r.right-50)wrap.scrollLeft+=12;
-    const sc=app;const ar=sc.getBoundingClientRect();if(st.y<ar.top+60)sc.scrollTop-=10;else if(st.y>ar.bottom-60)sc.scrollTop+=10;
-    clear();const c=colAt(st.x,st.y);if(c)c.classList.add('over');st.raf=requestAnimationFrame(scrollLoop)};
-  app.querySelectorAll('.tk').forEach(el=>{
-    el.addEventListener('touchstart',e=>{
-      if(e.touches.length!==1)return;const t=e.touches[0];
-      st={el,x:t.clientX,y:t.clientY,sx:t.clientX,sy:t.clientY,on:false};
-      st.timer=setTimeout(()=>{if(!st)return;st.on=true;if(navigator.vibrate)navigator.vibrate(25);
-        const g=el.cloneNode(true);g.className='tk ghost';g.style.width=el.offsetWidth+'px';g.style.left=(st.x-el.offsetWidth/2)+'px';g.style.top=(st.y-30)+'px';document.body.appendChild(g);st.ghost=g;el.classList.add('lift');st.raf=requestAnimationFrame(scrollLoop)},380);
-    },{passive:true});
-    el.addEventListener('touchmove',e=>{
-      if(!st)return;const t=e.touches[0];st.x=t.clientX;st.y=t.clientY;
-      if(!st.on){if(Math.abs(st.x-st.sx)>8||Math.abs(st.y-st.sy)>8){clearTimeout(st.timer);st=null}return}
-      e.preventDefault();st.ghost.style.left=(st.x-st.ghost.offsetWidth/2)+'px';st.ghost.style.top=(st.y-30)+'px';
-    },{passive:false});
-    const fin=async e=>{
-      if(!st)return;const s=st;
-      if(s.on){e.preventDefault();const c=colAt(s.x,s.y);const id=s.el.dataset.open;end();if(c)await dgMove(id,c.dataset.col);else dgView();window.__dgNoClick=Date.now()}else end()};
-    el.addEventListener('touchend',fin,{passive:false});el.addEventListener('touchcancel',()=>end(),{passive:true});
-    el.addEventListener('contextmenu',e=>{if(st&&st.on)e.preventDefault()});
-  });
-}
-function dgCard(t){
-  const cl=S.dg.cl[t.id],cm=S.dg.cm[t.id];
-  return `<div class="tk" data-open="${t.id}" data-q="${esc((t.title+' '+(t.descr||'')+' '+t.assignees.map(pname).join(' ')).toLowerCase())}" data-od="${dgOver(t)?1:0}" style="border-left:6px solid ${t.label||'transparent'}"><div class="tt">${t.done?'✅ ':''}${esc(t.title)}</div><div class="tm">${t.zone?`<span class="pill" style="background:#E4B5A3">📍 ${esc(t.zone)}</span>`:''}${t.recurring_id?'<span class="pill" style="background:#F1E8DA">🔁</span>':''}${(S.dg.fl||{})[t.id]?`<span class="pill" style="background:#F1E8DA">📎 ${S.dg.fl[t.id]}</span>`:''}${t.priority!=='normal'?`<span class="pill" style="background:${PRI[t.priority][1]}">${PRI[t.priority][0]}</span>`:''}${t.deadline?`<span class="pill" style="background:${dgOver(t)?'#E08A7A':'#F1E8DA'}">📅 ${dgFmt(t.deadline)}</span>`:''}${cl?`<span class="pill" style="background:#F1E8DA">☑ ${cl[0]}/${cl[1]}</span>`:''}${cm?`<span class="pill" style="background:#F1E8DA">💬 ${cm}</span>`:''}</div>${t.assignees.length?`<div class="av">${t.assignees.slice(0,4).map(a=>`<i title="${esc(pname(a))}">${esc(ini(pname(a)))}</i>`).join('')}${t.assignees.length>4?`<i>+${t.assignees.length-4}</i>`:''}</div>`:''}</div>`}
-async function dgMove(id,colId){
-  const D=S.dg,t=D.tasks.find(x=>x.id===id);if(!t||t.column_id===colId)return;
-  const pos=D.tasks.filter(x=>x.column_id===colId).reduce((m,x)=>Math.max(m,+x.pos),0)+1;
-  const last=D.cols[D.cols.length-1]?.id;
-  const r=await sb.from('dg_tasks').update({column_id:colId,pos,done:colId===last}).eq('id',id);
-  if(r.error)alert('Не удалось перенести: '+r.error.message);dgView();
-}
-async function dgNewBoard(){
-  const n=prompt('Название доски');if(!n)return;
-  const b=await sb.from('dg_boards').insert({title:n.trim()}).select().single();
-  if(b.error)return alert(b.error.message);
-  await sb.from('dg_columns').insert(['Нужно сделать','В работе','На проверке','Готово'].map((t,i)=>({board_id:b.data.id,title:t,pos:i+1,color:['#BCC8D6','#E6CC8F','#D3BFD0','#C9D4B0'][i]})));
-  S.dg.board=b.data.id;dgView();
-}
-async function dgColMenu(id){
-  const c=S.dg.cols.find(x=>x.id===id);const a=prompt('Колонка «'+c.title+'»\n1 — переименовить\n2 — сдвинуть влево\n3 — сдвинуть вправо\n4 — удалить (вместе с задачами)','1');
-  if(a==='1'){const n=prompt('Новое название',c.title);if(n)await sb.from('dg_columns').update({title:n.trim()}).eq('id',id)}
-  else if(a==='2'||a==='3'){const L=S.dg.cols,i=L.findIndex(x=>x.id===id),j=a==='2'?i-1:i+1;if(L[j]){await sb.from('dg_columns').update({pos:L[j].pos}).eq('id',id);await sb.from('dg_columns').update({pos:c.pos}).eq('id',L[j].id)}}
-  else if(a==='4'&&confirm('Удалить колонку и все её задачи?'))await sb.from('dg_columns').delete().eq('id',id);
-  dgView();
-}
-async function dgOpen(id,colId){
-  const D=S.dg,mgr=isManager();
-  let t=id?D.tasks.find(x=>x.id===id):{id:null,column_id:colId,title:'',descr:'',assignees:[],deadline:null,priority:'normal',label:null,done:false};
-  if(!t)return;
-  let cl=[],cm=[];
-  if(id){const [a,b]=await Promise.all([sb.from('dg_checklist').select('*').eq('task_id',id).order('pos'),sb.from('dg_comments').select('*').eq('task_id',id).order('created_at')]);cl=a.data||[];cm=b.data||[]}
-  const ov=document.createElement('div');ov.className='ov';
-  const ro=!mgr?'disabled':'';
-  const draw=()=>{ov.innerHTML=`<div class="sheet"><div class="sh"><button class="x" id="bk" aria-label="Назад">←</button><b>${id?'Задача':'Новая задача'}</b><span></span></div><div class="sb col">
-  ${t.zone?`<div class="pill" style="background:#E4B5A3;font-size:13px">📍 ${esc(t.zone)}</div>`:''}
-  <label>Название<input id="f_t" value="${esc(t.title)}" ${ro}></label>
-  <label>Описание<textarea id="f_d" ${ro}>${esc(t.descr||'')}</textarea></label>
-  <label>Колонка<select id="f_c">${D.cols.map(c=>`<option value="${c.id}" ${c.id===t.column_id?'selected':''}>${esc(c.title)}</option>`).join('')}</select></label>
-  <div class="two"><label>Срок<input id="f_dl" type="date" value="${t.deadline||''}" ${ro}></label><label>Приоритет<select id="f_p" ${ro}>${Object.entries(PRI).map(([k,v])=>`<option value="${k}" ${k===t.priority?'selected':''}>${v[0]}</option>`).join('')}</select></label></div>
-  <div><b style="font-size:14px">Метка</b><div class="chips" style="margin-top:6px">${[null,...LBL].map(c=>`<button class="lb ${(t.label||null)===c?'on':''}" data-l="${c||''}" style="background:${c||'#fff'}" ${ro}>${c?'':'—'}</button>`).join('')}</div></div>
-  <div><b style="font-size:14px">Исполнители</b><div class="chips" style="margin-top:6px">${D.people.map(p=>`<button class="as ${t.assignees.includes(p.id)?'on':''}" data-a="${p.id}" ${ro}>${esc(p.full_name||'?')}</button>`).join('')}</div></div>
-  ${id?`<div><b style="font-size:14px">Чек-лист</b>${cl.map(x=>`<div class="otr"><label style="flex-direction:row;align-items:center;gap:8px;font-weight:600"><input type="checkbox" data-ck="${x.id}" ${x.done?'checked':''} style="width:22px;min-height:22px"> <span style="${x.done?'text-decoration:line-through;color:var(--muted)':''}">${esc(x.text)}</span></label>${mgr?`<button class="x" data-cd="${x.id}">×</button>`:''}</div>`).join('')}${mgr?'<div class="prow" style="margin-top:6px"><input id="f_ck" placeholder="Новый пункт" class="pn"><button class="btn" id="f_cka">+</button></div>':''}</div>
-  ${id?'<div id="dgfiles"></div>':''}
-  <div><b style="font-size:14px">Комментарии</b>${cm.map(x=>`<div class="cmt"><b>${esc(pname(x.author))}</b> <span class="muted">${ago(x.created_at)}</span><div style="white-space:pre-wrap">${esc(x.body)}</div></div>`).join('')||'<div class="muted">Пока нет</div>'}<div class="prow" style="margin-top:6px"><input id="f_cm" placeholder="Написать комментарий" class="pn"><button class="btn" id="f_cma">➤</button></div><select id="f_mn" style="margin-top:6px"><option value="">@ Упомянуть человека…</option>${D.people.filter(p=>p.id!==S.me.id).map(p=>`<option>${esc(p.full_name||'')}</option>`).join('')}</select></div><div id="dghist"></div>`:''}
-  ${mgr?'<button class="btn" id="sv">Сохранить</button>':''}${mgr&&id?`<button class="btn ghost" id="ar">${t.archived?'↩ Вернуть из архива':'🗄 В архив'}</button>`:''}${mgr&&id?'<button class="btn ghost danger" id="dl">Удалить задачу</button>':''}
-  <div class="err" id="er"></div></div></div>`;bind();if(id)dgxMount(ov,id,mgr)};
-  const close=()=>{ov.remove();document.body.style.overflow='';dgView()};
-  const reload=async()=>{const [a,b]=await Promise.all([sb.from('dg_checklist').select('*').eq('task_id',id).order('pos'),sb.from('dg_comments').select('*').eq('task_id',id).order('created_at')]);cl=a.data||[];cm=b.data||[];readForm();draw()};
-  const readForm=()=>{if(mgr){t.title=$('#f_t').value;t.descr=$('#f_d').value;t.deadline=$('#f_dl').value||null;t.priority=$('#f_p').value}t.column_id=$('#f_c').value};
-  const bind=()=>{
-    ov.querySelector('#bk').onclick=close;
-    ov.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{readForm();t.label=b.dataset.l||null;draw()});
-    ov.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{readForm();const a=b.dataset.a;t.assignees=t.assignees.includes(a)?t.assignees.filter(x=>x!==a):[...t.assignees,a];draw()});
-    ov.querySelectorAll('[data-ck]').forEach(b=>b.onchange=async()=>{await sb.from('dg_checklist').update({done:b.checked}).eq('id',b.dataset.ck);reload()});
-    ov.querySelectorAll('[data-cd]').forEach(b=>b.onclick=async()=>{await sb.from('dg_checklist').delete().eq('id',b.dataset.cd);reload()});
-    ov.querySelector('#f_cka')?.addEventListener('click',async()=>{const v=$('#f_ck').value.trim();if(!v)return;await sb.from('dg_checklist').insert({task_id:id,text:v,pos:cl.reduce((m,x)=>Math.max(m,+x.pos),0)+1});reload()});
-    ov.querySelector('#f_cma')?.addEventListener('click',async()=>{const v=$('#f_cm').value.trim();if(!v)return;const mentions=D.people.filter(p=>p.full_name&&v.includes('@'+p.full_name)).map(p=>p.id);const r=await sb.from('dg_comments').insert({task_id:id,body:v,mentions});if(r.error)ov.querySelector('#er').textContent=r.error.message;else reload()});
-    ov.querySelector('#f_mn')?.addEventListener('change',e=>{const n=e.target.value;if(!n)return;const i=$('#f_cm');i.value+=(i.value&&!/\s$/.test(i.value)?' ':'')+'@'+n+' ';e.target.value='';i.focus()});
-    ov.querySelector('#ar')?.addEventListener('click',async()=>{await sb.from('dg_tasks').update({archived:!t.archived}).eq('id',id);close()});
-    ov.querySelector('#dl')?.addEventListener('click',async()=>{if(!confirm('Удалить задачу?'))return;await dgxDropFiles(id);await sb.from('dg_tasks').delete().eq('id',id);close()});
-    ov.querySelector('#sv')?.addEventListener('click',async()=>{
-      readForm();if(!t.title.trim())return ov.querySelector('#er').textContent='Введи название';
-      const last=D.cols[D.cols.length-1]?.id;const pos=id&&t.column_id===D.tasks.find(x=>x.id===id).column_id?D.tasks.find(x=>x.id===id).pos:D.tasks.filter(x=>x.column_id===t.column_id).reduce((m,x)=>Math.max(m,+x.pos),0)+1;
-      const row={board_id:D.board,column_id:t.column_id,title:t.title.trim(),descr:t.descr,assignees:t.assignees,deadline:t.deadline,priority:t.priority,label:t.label,pos,done:t.column_id===last};
-      const r=id?await sb.from('dg_tasks').update(row).eq('id',id):await sb.from('dg_tasks').insert(row);
-      if(r.error)ov.querySelector('#er').textContent=r.error.message;else close()});
-    // сотрудник: смена колонки сразу сохраняется
-    if(!mgr)ov.querySelector('#f_c').onchange=async e=>{await dgMove(id,e.target.value);ov.remove();document.body.style.overflow=''};
-  };
-  document.body.appendChild(ov);document.body.style.overflow='hidden';draw();
-}
+const pname=id=>(S.allPeople||[]).find(p=>p.id===id)?.full_name||'—';
 
 async function settingsView(){
   const cur=getTheme(),adm=isAdmin(),pf=S.me.push_prefs||{},pon=k=>pf[k]!==false;
@@ -903,7 +757,7 @@ async function settingsView(){
   $('#st_tour')&&($('#st_tour').onclick=()=>window.tourStart&&tourStart());
   const avRun=async f=>{const er=$('#st_ave');er.style.color='';er.textContent='Загружаю…';try{await avSet(f);settingsView()}catch(e){er.textContent=avErr(e)}};
   $('#st_avd')&&($('#st_avd').onclick=()=>{if(confirm('Убрать фото профиля?'))avRun(null)});
-  $('#st_phs').onclick=async e=>{e.target.disabled=true;const v=normPhone($('#st_ph').value);if(!v){return alert('Введи номер полностью, например +7 978 123-45-67')}if(!confirm('Номер — это твой логин для входа. Менять на +'+v+'?')){e.target.disabled=false;return}const r=await sb.rpc('set_my_phone',{p:'+'+v});e.target.disabled=false;if(r.error)return alert(r.error.message);S.me.phone='+'+v;S.dg.people=[];e.target.textContent='✅';setTimeout(()=>e.target.textContent='Сохранить',1200)};
+  $('#st_phs').onclick=async e=>{e.target.disabled=true;const v=normPhone($('#st_ph').value);if(!v){return alert('Введи номер полностью, например +7 978 123-45-67')}if(!confirm('Номер — это твой логин для входа. Менять на +'+v+'?')){e.target.disabled=false;return}const r=await sb.rpc('set_my_phone',{p:'+'+v});e.target.disabled=false;if(r.error)return alert(r.error.message);S.me.phone='+'+v;S.allPeople=[];e.target.textContent='✅';setTimeout(()=>e.target.textContent='Сохранить',1200)};
   $('#st_pw').onclick=async e=>{const p1=$('#st_p1').value,p2=$('#st_p2').value,er=$('#st_pe');er.style.color='';if(p1.length<6)return er.textContent='Пароль не короче 6 знаков';if(p1!==p2)return er.textContent='Пароли не совпадают';
     e.target.disabled=true;const r=await sb.auth.updateUser({password:p1});e.target.disabled=false;if(r.error)return er.textContent='Не получилось: '+r.error.message;$('#st_p1').value=$('#st_p2').value='';er.style.color='var(--ink)';er.textContent='Пароль изменён ✅'};
   app.querySelectorAll('[data-pp]').forEach(c=>c.onchange=async()=>{const p={};app.querySelectorAll('[data-pp]').forEach(x=>p[x.dataset.pp]=x.checked);const r=await sb.rpc('set_my_push_prefs',{p});if(r.error){alert(r.error.message);c.checked=!c.checked;return}S.me.push_prefs=p});

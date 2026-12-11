@@ -17,9 +17,9 @@ async function todayView(){
   const admP=mgr?(async()=>{
     await ensurePeople();
     const [inc,sn,tm,cks,rests,lists,checks,requests,repairs]=await Promise.all([cnt('incidents',q=>q.eq('status','new')),cnt('shift_notes',q=>q.eq('day',t)),sb.from('marks').select('user_id').eq('day',t),sb.from('checkins').select('user_id').eq('day',t),sb.from('rest_confirmations').select('user_id').eq('day',t),sb.from('shift_lists').select('id,zone,title,items,visible_since,item_dates').eq('active',true).eq('kind','open'),sb.from('shift_checks').select('list_id,item').eq('day',t),sb.from('requests').select('id',{count:'exact',head:true}).eq('status','pending'),sb.from('repairs').select('id',{count:'exact',head:true}).eq('status','new')]);
-    const total=(S.dg.people||[]).length,absent=(tm.data||[]).length;
+    const total=(S.allPeople||[]).length,absent=(tm.data||[]).length;
     const ox=await sb.from('overtime').select('*').eq('day',t).then(r=>r.data||[],()=>[]);
-    const nm=id=>shortName((S.dg.people.find(p=>p.id===id)||{}).full_name||'');
+    const nm=id=>shortName((S.allPeople.find(p=>p.id===id)||{}).full_name||'');
     const done=new Set((checks.data||[]).map(c=>c.list_id+'|'+c.item));
     const flat=(lists.data||[]).filter(l=>(!l.visible_since||t>=l.visible_since)&&areaOf(l.zone||l.title).k!=='water').flatMap(l=>(l.items||[]).filter(it=>!l.item_dates?.[it]||t>=l.item_dates[it]).map(it=>done.has(l.id+'|'+it)));
     const checked=new Set((cks.data||[]).map(x=>x.user_id)),marked=new Set((tm.data||[]).map(x=>x.user_id));
@@ -49,10 +49,12 @@ async function todayView(){
   let h=head('Сегодня',dayLabel(t));
   h+=alertCard();h+=window.briefCard?briefCard():'';h+=window.briefBox?briefBox():'';h+='<div id="pushbn"></div>';
   // статус дня
-  if(mk.error)h+=`<div class="card pad muted">Не удалось загрузить статус дня. Обнови страницу, чтобы проверить график.</div>`;
+  const shiftTitle=mine.length?mine.map(x=>esc(x.zone)).join(', '):rot?'Сегодня ты не в ротации':'Ротация ещё не опубликована';
+  const shiftTimes=mine.length?`<div class="td-shift-meta">🕑 ${mine.map(x=>esc(x.sec.replace(/^.*·\s*/,''))).join(' · ')}${mine[0]?.p?.brks?.length?` · Перерыв: ${mine[0].p.brks.map(esc).join(', ')}`:''}</div>`:`<span class="td-caption">${rot?'Если это ошибка, уточни у руководителя':'Загляни позже — придёт уведомление'}</span>`;
+  if(mk.error)h+=`<div class="card pad col td-status"><b class="td-title">Не удалось загрузить статус дня</b><div class="muted">Проверь соединение и попробуй ещё раз.</div><button class="btn ghost" id="td_retry" type="button">↻ Повторить</button></div>`;
   else if(K&&ck.data)h+=`<div class="card pad col td-status"><b class="td-title">Уточни статус на сегодня</b><div>В графике стоит ${esc(K[2].toLowerCase())}, но выход на смену тоже подтверждён. Выбери, как правильно.</div><div class="two"><button class="btn" id="td_conflict_work">🟢 Я на смене</button><button class="btn ghost" id="td_rest">💗 Я отдыхаю</button></div>${mk.data.kind!=='off'?'<div class="muted">Чтобы изменить отпуск, больничный или отгул на рабочий день, обратись к руководителю.</div>':''}</div>`;
   else if(K)h+=`<div class="card pad col td-status td-rest"><span class="dw-kicker">Время для себя</span><b class="td-title">Сегодня у тебя: ${mk.data.kind==='do'?'день отдыха (ДО)':K[2].toLowerCase()}</b>${mk.data.note?`<div class="muted">${esc(mk.data.note)}</div>`:''}${rest.error?'<div class="muted">Не удалось проверить подтверждение выходного.</div>':rest.data?'<div class="muted">💗 Выходной подтверждён</div>':'<button class="btn ghost" id="td_rest">💗 Подтвердить выходной</button>'}</div>`;
-  else h+=`<div class="card pad col td-status"><span class="dw-kicker">Твоя смена</span><b class="td-title">Создаём чудеса вместе</b><span class="td-caption">Сегодня рабочий день</span>${ck.data?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="pill" style="background:#C9D4B0;color:#3B2A35">✅ Выход подтверждён в ${new Date(ck.data.at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}</div>${mgr?'<button class="btn ghost" id="td_ckx" style="min-height:34px;padding:0 12px">↩️ Отменить</button>':''}</div>`:`<button class="btn" id="td_ck">☀️ Я на смене</button>`}</div>`;
+  else h+=`<div class="card pad col td-status"><span class="dw-kicker">${mine.length?'Твоя смена сегодня':'Сегодня'}</span><b class="td-title">${shiftTitle}</b>${shiftTimes}${ck.data?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="pill" style="background:#C9D4B0;color:#3B2A35">✅ Выход подтверждён в ${new Date(ck.data.at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}</div>${mgr?'<button class="btn ghost" id="td_ckx" style="min-height:34px;padding:0 12px">↩️ Отменить</button>':''}</div>`:`<button class="btn" id="td_ck">☀️ Отметиться на смене</button>`}</div>`;
   h+='<div id="dqbox">'+(window.dqBoxHtml?dqBoxHtml():'')+'</div>';
   if(!K&&!mk.error)h+='<div class="lag-post">'+todayRotationCard(rot,mine,rt.error)+'</div>'+myShiftCard(mine,'Ротация на сегодня');
   // основные действия рядом с текущей сменой
@@ -87,9 +89,7 @@ async function todayView(){
     h+=`<button class="btn ghost" data-go="replacement">🔎 Помощь с заменой</button>`;
     h+=`<div class="card pad col"><b>👀 Требует внимания</b>${row('🌅','Открытие: отмечено пунктов',adm.opening?adm.opening.done+' из '+adm.opening.total:'нет данных','shift')}${row('📨','Заявки на рассмотрении',adm.requests??'нет данных','req')}${row('🛠','Новые поломки',adm.repairs??'нет данных','fix')}${row('🚨','Новые происшествия',adm.inc??'нет данных','inc')}${isAdmin()?row('👥','Новые регистрации',S.pending||0,'staff'):''}${row('💬','Комментарии в смене сегодня',adm.sn??'нет данных','shift')}<div class="otr"><span>🟢 Подтвердили: на смене</span><b>${adm.ok??'нет данных'}</b></div><div class="otr"><span>💗 Подтвердили: отдыхают</span><b>${adm.rest??'нет данных'}</b></div>${(adm.ot||[]).length?`<div style="margin-top:4px"><b>⏱ Доработки и переработки сегодня</b>${adm.ot.map(x=>`<div class="muted">· ${esc(x)}</div>`).join('')}</div>`:''}</div>`;
   }else if(mgr){
-    h+=`<div class="card pad muted">Не удалось загрузить сводку руководителя. Попробуй обновить страницу.</div>`;
-  }else if(false){
-    h+=`<div class="card pad col" data-go="dg" style="cursor:pointer"><b>📋 Задачи на сегодня и завтра · ${S.due.length}</b>${S.due.slice(0,3).map(x=>`<div class="muted">· ${esc(x.title)}</div>`).join('')}</div>`;
+    h+=`<div class="card pad col"><b>Не удалось загрузить сводку руководителя</b><button class="btn ghost" id="td_adm_retry" type="button">↻ Повторить</button></div>`;
   }
   // события дня
   const evs=ev.data||[];
@@ -105,6 +105,8 @@ async function todayView(){
   app.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>go(c.dataset.go));
   $('#td_fix').onclick=()=>{go('fix');setTimeout(()=>{if(window.fixForm)fixForm()},350)};
   if(window.dwLagunaToday)dwLagunaToday();if(window.dqFill)dqFill();
+  $('#td_retry')?.addEventListener('click',()=>todayView());
+  $('#td_adm_retry')?.addEventListener('click',()=>todayView());
   $('#td_rest')?.addEventListener('click',async e=>{e.target.disabled=true;const r=await sb.rpc('day_status_set',{p_status:'rest'});if(r.error){e.target.disabled=false;return alert('Не удалось подтвердить: '+r.error.message)}if(window.dqInvalidate)dqInvalidate();todayView()});
   $('#td_conflict_work')?.addEventListener('click',async e=>{e.target.disabled=true;const r=await sb.rpc('day_status_set',{p_status:'work'});if(r.error){e.target.disabled=false;return alert('Не удалось подтвердить: '+r.error.message)}if(window.dqInvalidate)dqInvalidate();todayView()});
   $('#td_ckx')&&($('#td_ckx').onclick=async e=>{if(!confirm('Отменить отметку «Я на смене»?'))return;e.target.disabled=true;const r=await sb.rpc('checkin_cancel',{p_user:null});if(r.error){e.target.disabled=false;return alert(r.error.message)}if(window.dqInvalidate)dqInvalidate();refreshUnread();todayView()});

@@ -3,7 +3,7 @@ const ATTRACT_KIDS={
   ropes:[['family','Семейный','лёгкий'],['master','Мастер','средний'],['hero','Герой','сложный']],
   bowling:[['lane1','Дорожка 1'],['lane2','Дорожка 2'],['lane3','Дорожка 3'],['lane4','Дорожка 4']]
 };
-const ATTRACT=DGX_ZONES.filter(x=>!['Няня 1','Няня 2','Общая территория','Другое'].includes(x)).map(n=>({
+const ATTRACT=PARK_ZONES.filter(x=>!['Няня 1','Няня 2','Общая территория','Другое'].includes(x)).map(n=>({
   id:{Данделион:'dandelion',Карусель:'carousel',Джипы:'jeeps',Шахта:'mine','Кон-Тики':'kontiki',Плющ:'ivy','Дерево приключений':'tree','Бабл хаус':'bubble','Лес Чудес':'forest','Веревочный лагерь':'ropes',Золото:'gold',Гольф:'golf',Альфа:'alpha',Боулинг:'bowling',Кино:'cinema','VR-арена':'vr','Аквазона Кит':'whale','Визги-брызги':'splash',Купол:'dome','Сухие горки':'slides','Студия волшебных образов':'studio','Квесты/Роботы':'quests',Терраса:'terrace',Бильярд:'billiards','Детский клуб':'kids'}[n],
   n,kids:ATTRACT_KIDS[{ 'Веревочный лагерь':'ropes',Боулинг:'bowling'}[n]]||[]
 }));
@@ -32,7 +32,7 @@ async function attractSet(id,open){
   toast(open?'Аттракцион работает ✅':'Статус сохранён',1800);await attractView();return true;
 }
 function attractCloseForm(id,title){
-  dgxSheet('🟠 '+title,(box,paint,close)=>{
+  uiSheet('🟠 '+title,(box,paint,close)=>{
     box.innerHTML=`<div class="muted">Выбери причину. Её увидит вся команда в разделе «Аттракционы».</div>
       <label>Причина<select id="at_reason">${ATTRACT_REASONS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>
       <label>Что произошло<textarea id="at_text" maxlength="500" required>${ATTRACT_REASONS[0][2]}</textarea></label>

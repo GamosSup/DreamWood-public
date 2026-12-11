@@ -45,8 +45,8 @@ async function reqView(){
 function reqForm(){
   const today=iso(new Date());
   const f={kind:'otgul',day:'',day_to:'',peer_id:'',peer_day:'',note:''};
-  dgxSheet('📨 Новая заявка',(box,paint,close)=>{
-    const people=S.dg.people.filter(p=>p.id!==S.me.id);
+  uiSheet('📨 Новая заявка',(box,paint,close)=>{
+    const people=S.allPeople.filter(p=>p.id!==S.me.id);
     const sw=f.kind==='swap';
     box.innerHTML=`<div class="seg">${Object.entries(REQ_K).map(([k,v])=>`<button data-k="${k}" class="${f.kind===k?'on':''}" style="font-size:13px">${v[0]}<br>${v[1]}</button>`).join('')}</div>
     ${sw?`<label>Коллега<select id="q_peer"><option value="">— выбери —</option>${people.map(p=>`<option value="${p.id}" ${p.id===f.peer_id?'selected':''}>${esc(p.full_name)}</option>`).join('')}</select></label>
@@ -78,7 +78,7 @@ function reqForm(){
 async function newsView(){
   await ensurePeople();
   const [n,a]=await Promise.all([sb.from('news').select('*').order('pinned',{ascending:false}).order('created_at',{ascending:false}).limit(60),sb.from('news_acks').select('*')]);
-  const mgr=isManager(),list=n.data||[],acks=a.data||[],me=S.me.id,total=S.dg.people.length;
+  const mgr=isManager(),list=n.data||[],acks=a.data||[],me=S.me.id,total=(S.allPeople||[]).length;
   let h=head('Новости','Что нового в парке')+subBar('park','news');
   if(mgr)h+='<button class="btn" id="nw_new">➕ Опубликовать новость</button>';
   h+='<div id="sitebox"></div>';
@@ -93,12 +93,12 @@ async function newsView(){
   $('#nw_new')?.addEventListener('click',()=>newsForm());
   app.querySelectorAll('[data-ne]').forEach(b=>b.onclick=()=>newsForm(list.find(x=>x.id==b.dataset.ne)));
   app.querySelectorAll('[data-ak]').forEach(b=>b.onclick=async()=>{b.disabled=true;const r=await sb.from('news_acks').insert({news_id:+b.dataset.ak});if(r.error&&r.error.code!=='23505')alert(r.error.message);keepScroll(newsView)});
-  app.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{const id=+b.dataset.who,got=new Set(acks.filter(k=>k.news_id===id).map(k=>k.user_id)),miss=S.dg.people.filter(p=>!got.has(p.id)).map(p=>p.full_name);const el=$('#who_'+id);el.hidden=!el.hidden;el.textContent=miss.length?'Не ознакомились ('+miss.length+'): '+miss.join(', '):'Все ознакомились 🎉'});
+  app.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{const id=+b.dataset.who,got=new Set(acks.filter(k=>k.news_id===id).map(k=>k.user_id)),miss=S.allPeople.filter(p=>!got.has(p.id)).map(p=>p.full_name);const el=$('#who_'+id);el.hidden=!el.hidden;el.textContent=miss.length?'Не ознакомились ('+miss.length+'): '+miss.join(', '):'Все ознакомились 🎉'});
   app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!confirm('Отправить напоминание всем, кто ещё не ознакомился?'))return;const r=await sb.rpc('remind_news',{p_id:+b.dataset.rm});alert(r.error?r.error.message:'Напоминание отправлено: '+r.data+' чел.')});
 }
 function newsForm(x){
   const f=x?{...x}:{title:'',body:'',pinned:false,require_ack:false};
-  dgxSheet(x?'✏️ Новость':'📰 Новая новость',(box,paint,close)=>{
+  uiSheet(x?'✏️ Новость':'📰 Новая новость',(box,paint,close)=>{
     box.innerHTML=`<label>Заголовок<input id="w_t" value="${esc(f.title)}"></label><label>Текст<textarea id="w_b" style="min-height:160px">${esc(f.body)}</textarea></label>
     <label style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="w_p" ${f.pinned?'checked':''} style="width:24px;min-height:24px"> Закрепить сверху</label>
     <label style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="w_a" ${f.require_ack?'checked':''} ${x?'disabled':''} style="width:24px;min-height:24px"> Нужно подтверждение «Ознакомлен(а)»</label>
@@ -153,14 +153,14 @@ const kbGroups=(list,open)=>{
 const kbCard=p=>`<div class="card pad col" data-kb="${p.id}" style="cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px"><b>${p.pinned?'📌 ':''}${esc(p.title)}</b><span class="pill" style="background:var(--tab)">${esc(p.category)}</span></div><div class="muted" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(p.body.replace(/[#*\[\]]/g,'').slice(0,160))}</div></div>`;
 function kbBind(all){app.querySelectorAll('[data-kb]').forEach(b=>b.onclick=()=>kbOpen(all.find(x=>x.id==b.dataset.kb)))}
 function kbOpen(p){
-  dgxSheet(esc(p.title),(box,paint,close)=>{
+  uiSheet(esc(p.title),(box,paint,close)=>{
     box.innerHTML=`<div class="kbbody">${md(p.body)}</div><div class="muted">${esc(p.category)} · обновлено ${ago(p.updated_at)}</div>${isManager()?'<button class="btn ghost" id="kb_e">✏️ Править</button>':''}`;
     box.querySelector('#kb_e')?.addEventListener('click',()=>{close(false);kbEdit(p)});
   },()=>{if(S.tab==='kb')kbView()});
 }
 function kbEdit(p){
   const f=p?{...p}:{title:'',category:'Общее',body:'',pinned:false};
-  dgxSheet(p?'✏️ Страница':'📚 Новая страница',async(box,paint,close)=>{
+  uiSheet(p?'✏️ Страница':'📚 Новая страница',async(box,paint,close)=>{
     const cats=[...new Set(((await sb.from('kb_pages').select('category')).data||[]).map(x=>x.category))];
     box.innerHTML=`<label>Название<input id="k_t" value="${esc(f.title)}"></label>
     <label>Раздел<input id="k_c" list="k_cl" value="${esc(f.category)}"><datalist id="k_cl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
@@ -181,7 +181,7 @@ function kbEdit(p){
 S.ct={q:''};
 async function contactsView(){
   await ensurePeople(true);
-  const ppl=S.dg.people;
+  const ppl=S.allPeople;
   let h=head('Команда','Контакты и благодарности')+subBar('team','contacts');
   h+=`<button class="btn ghost" type="button" onclick="go('thanks')">💛 Стена благодарностей</button>`;
   h+=`<input id="ct_q" type="search" placeholder="🔍 Поиск по имени" value="${esc(S.ct.q)}"><div id="ct_list"></div>`;
@@ -199,7 +199,7 @@ async function contactsView(){
 // ================= МЕНЮ «ЕЩЁ» (телефон): три группы и поиск по разделам =================
 function moreView(){
   const b=S.badges||{};
-  const G=[['Работа',[...(window.dwQuizVisible&&dwQuizVisible()?[['quiz','📝','Тест на знание парка и курорта','Тест для сотрудников']]:[]),['shift','✅','Смена','Открытие и закрытие: чек-листы зон'],...(isManager()?[['dg','📋','Задачи','DreamGile: доски, ответственные, сроки и поручения']]:[]),['kb','📚','База знаний','Регламенты, памятки по аттракционам, правила'],['park','📰','Парк','Новости и афиша событий'],['world','🌍','Мировая сводка','Новости и события отелей и парков мира'],...(isManager()?[['competitors','📡','Конкуренты','Цены, события и рекомендации по конкурентам Дримвуда']]:[]),...(isManager()?[['alert','🚨','Тревога','Предупредить всех: приготовиться / эвакуация / отбой']]:[])]],
+  const G=[['Работа',[...(window.dwQuizVisible&&dwQuizVisible()?[['quiz','📝','Тест на знание парка и курорта','Тест для сотрудников']]:[]),['shift','✅','Смена','Открытие и закрытие: чек-листы зон'],['kb','📚','База знаний','Регламенты, памятки по аттракционам, правила'],['park','📰','Парк','Новости и афиша событий'],['world','🌍','Мировая сводка','Новости и события отелей и парков мира'],...(isManager()?[['competitors','📡','Конкуренты','Цены, события и рекомендации по конкурентам Дримвуда']]:[]),...(isManager()?[['alert','🚨','Тревога','Предупредить всех: приготовиться / эвакуация / отбой']]:[])]],
     ['Я',[['sch','📅','Мой график','Календарь смен, выходные, отгулы и доработки'],['todo','📝','Мой блокнот','Личные дела, привычки и дедлайны'],['mood','💛','Журнал настроения','Личный календарь самочувствия за любой месяц'],['pet','🐾','Питомец','Тамагочи, наряд, живой фон и Золотой лоток'],['game','🏅','Мой профиль','Уровень, достижения, рамка и цвет имени'],['newbie','🌱','Первая неделя','Чек-лист новичка, наставник, вопросы'],['set','⚙️','Настройки','Профиль, пароль, уведомления, оформление, тёмная тема']]],
     ['Команда',[...(window.dwQuizReviewer&&dwQuizReviewer()?[['quiz_review','📋','Проверка тестов','Отправленные работы и оценки']]:[]),...(isManager()?[['replacement','🔎','Помощь с заменой','Навыки, допуски и отметка выхода'],['handover','📝','Передача смены','Общие записи руководителей'],['admissions','🎟️','Допуски','Сроки и выдача допусков'],['dq_catalog','🎯','Сборник заданий','Управление заданиями смены и выходного']]:[]),...(isManager()?[['personnel_team','🔒','Анкеты команды','Поиск по навыкам, городу и заметки']]:[]),['team','👥','Команда','Телефоны'+(isAdmin()?', заявки на регистрацию, роли':'')],
       ...(canMng()&&VIEWS.grid?[['grid','📆','График и сводка','Все сотрудники по дням, часы и доработки, Excel']]:[]),

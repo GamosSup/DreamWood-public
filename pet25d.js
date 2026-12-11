@@ -147,7 +147,7 @@ function gmPet25DScan(root=document){
 }
 function gmPet25DStudio(me,refresh){
   const cfg=petCfg(me),draft={...p25Cfg(me)},state={bg:(me.cos||{}).bg||'bg_meadow'},seen=new Set(),bgs=GM_BGS.filter(x=>x[0]&&x[0]!=='bg_default'&&gmHas(me,x[2])).filter(x=>!seen.has(x[0])&&seen.add(x[0]));
-  dgxSheet('✨ 2.5D-студия фона',(box,paint,close)=>{
+  uiSheet('✨ 2.5D-студия фона',(box,paint,close)=>{
     box.innerHTML=`<div id="p25_stage"></div><div class="muted p25-tip">Проведи по сцене, чтобы сдвинуть слои. Питомец и аксессуары остаются прежними.</div>
       <label>Фон<select id="p25_bg">${bgs.map(([v,n])=>`<option value="${esc(v)}" ${state.bg===v?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
       <div class="two"><label>Час суток <output id="p25_ho"></output><input id="p25_h" type="range" min="0" max="24" step="0.5" value="${draft.hour}"></label><label>Скорость <output id="p25_so"></output><input id="p25_s" type="range" min="0" max="1.5" step="0.1" value="${draft.speed}"></label></div>

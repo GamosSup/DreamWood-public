@@ -167,7 +167,7 @@ async function gridXlsx(o){
 }
 function hoursSheet(r,calc,title,parkH,days){
   if(!r)return;const c=calc(r),pd=days.filter(d=>parkOpen(d.iso)).length,e=Object.entries(r.otd).sort();
-  dgxSheet('⏱ '+esc(shortName(r.name)),box=>{
+  uiSheet('⏱ '+esc(shortName(r.name)),box=>{
     const mx=Math.max(parkH,c.tot,1);
     box.innerHTML=`<div class="muted">${title}${r.team?' · '+TN[r.team]:''} · длина смены: ${repFh(r.len)} ч${r.lenSet?(r.lenSince?' с '+dayLabel(r.lenSince):''):' (по периодам графика)'}</div>
     <div class="stat"><div style="background:var(--gold)"><b>${repFh(c.sch)}</b>часов по графику</div><div style="background:var(--sage)"><b>${repFh(c.tot)}</b>всего часов</div></div>
@@ -182,7 +182,7 @@ function hoursSheet(r,calc,title,parkH,days){
   });
 }
 function gridEdit(r,day,cur){
-  dgxSheet(`${esc(shortName(r.name))} · ${dayLabel(day)}`,(box,paint,close)=>{
+  uiSheet(`${esc(shortName(r.name))} · ${dayLabel(day)}`,(box,paint,close)=>{
     let pick=cur?.kind||'';
     box.innerHTML=`<div class="tabs">${Object.entries(KINDS).map(([k,v])=>`<button data-m="${k}" style="background:${v[1]}" class="${pick===k?'on':''}">${v[2]}</button>`).join('')}<button data-m="" style="background:#fff;border:1px solid #ccc" class="${pick?'':'on'}">Рабочий</button></div>
     <textarea id="ge_n" placeholder="Комментарий (необязательно)">${esc(cur?.note||'')}</textarea><button class="btn" id="ge_s">Сохранить</button>`;

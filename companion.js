@@ -61,7 +61,7 @@ async function moodView(){
   app.querySelectorAll('[data-md]:not([disabled])').forEach(b=>b.onclick=()=>companionMoodEdit(b.dataset.md,by.get(b.dataset.md)||0));
 }
 function companionMoodEdit(day,current=0){
-  dgxSheet('Настроение · '+dayLabel(day),(box,paint,close)=>{
+  uiSheet('Настроение · '+dayLabel(day),(box,paint,close)=>{
     box.innerHTML=`<div class="muted">Коллеги твою запись не видят. Если выберешь «Тяжело», руководитель получит сигнал, чтобы поддержать тебя. Запись можно изменить в любой момент.</div><div class="cmp-moods mood-edit">${CMP_MOOD.slice(1).map((m,i)=>`<button data-me="${i+1}" class="${current===i+1?'on':''}"><span>${m.i}</span><small>${m.n}</small></button>`).join('')}</div><div class="err" id="me_err"></div>`;
     box.querySelectorAll('[data-me]').forEach(b=>b.onclick=async()=>{box.querySelectorAll('[data-me]').forEach(x=>x.disabled=true);const r=await sb.rpc('mood_set',{p_day:day,p_mood:+b.dataset.me});
       if(r.error){box.querySelector('#me_err').textContent=cmpError(r.error);box.querySelectorAll('[data-me]').forEach(x=>x.disabled=false);return}
@@ -79,7 +79,7 @@ function cmpReact(kind='happy',text){
   b.classList.remove('reacting');void b.offsetWidth;b.classList.add('reacting');clearTimeout(window._cmpEmoT);window._cmpEmoT=setTimeout(()=>b.classList.remove('reacting'),3200);
 }
 function companionHelp(){
-  dgxSheet('Питомец · помощник',(box,paint,close)=>{
+  uiSheet('Питомец · помощник',(box,paint,close)=>{
     const tip=S.department==='animation'?'Помогу найти график, заявки и другие разделы команды анимации.':{today:'Здесь — отметка на смене, задания дня и твоя ротация.',rot:'Выбери дату и команду. Расписание идёт по времени; своя зона подсвечена отдельно.',sch:'На календаре видны рабочие дни и отметки отсутствий.',mood:'Выбери любой месяц и нажми на дату: запись можно добавить задним числом.',pet:'Здесь можно заботиться о питомце, менять образ и 2.5D-фон, играть в «Золотой лоток».',game:'Здесь — твои уровень, достижения, коллеги и автомат с вещами.',todo:'Сюда можно записать дело, привычку или идею для будущего отдыха.'}[S.tab]||'Напиши название раздела или действие — я покажу, куда нажать.';
     box.innerHTML=`<div class="cmp-help">${cmpMascot(68)}<div class="cmp-speech" id="cmp_tip">${esc(tip)}</div></div><div class="cmp-emotions" aria-label="Эмоции питомца">${Object.entries(CMP_EMOTE).map(([k,e])=>`<button type="button" data-ce="${k}" aria-label="${e.n}"><span>${e.i}</span><small>${e.n}</small></button>`).join('')}</div><input type="search" id="cmp_q" placeholder="Например: график, спасибо, питомец" autocomplete="off">${S.department==='animation'?'':'<div class="two cmp-actions"><button class="btn ghost" id="cmp_hello">☀️ Приветствие дня</button><button class="btn ghost" id="cmp_mood">💛 Моё настроение</button></div>'}<div id="cmp_results" class="col"></div>`;
     const draw=()=>{const q=String(box.querySelector('#cmp_q').value||'').toLowerCase().replace(/ё/g,'е').trim(),links=S.department==='animation'?CMP_ANIM_LINKS:CMP_LINKS,L=links.filter(x=>!q||(x[2]+' '+x[3]).toLowerCase().replace(/ё/g,'е').includes(q));

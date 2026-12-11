@@ -16,7 +16,7 @@ const THX_ST=['💛','🌟','🙌','🔥','🍀','🎈','🦄','🏅','🤝','�
 function safeThxSticker(s){return THX_ST.includes(s)?s:'💛'}
 window.safeThxSticker=safeThxSticker;
 const THX_PH=['Выручил(а) на смене','Помог(ла) с гостями','Классно провёл(а) мероприятие','Поддержал(а) в трудный момент','Научил(а) новому','Всегда с улыбкой'];
-const pplById=id=>(S.dg.people||[]).find(p=>p.id===id);
+const pplById=id=>(S.allPeople||[]).find(p=>p.id===id);
 const nameOf=id=>{const p=pplById(id);return p?shortName(p.full_name):'—'};
 const needMig=`<div class="card pad err">⚠️ Раздел заработает после обновления базы: один раз нужно запустить supabase/migration_2026-11-04_notebook_newbie.sql.</div>`;
 
@@ -86,7 +86,7 @@ async function newbieView(){
     if(r.error){b.disabled=false;return alert(r.error.message)}toast('Ответ отправлен ✅');keepScroll(newbieView)});
 }
 function mqAsk(mentor){
-  dgxSheet('❓ Вопрос наставнику',(box,paint,close)=>{
+  uiSheet('❓ Вопрос наставнику',(box,paint,close)=>{
     box.innerHTML=`<div class="muted">${mentor?'Вопрос получит '+esc(mentor.full_name)+'. Ответ придёт уведомлением.':'Наставника пока нет, вопрос получат руководители. Ответ придёт уведомлением.'}</div>
     <textarea id="mq_t" placeholder="Например: куда ставить ограждение, если пошёл дождь?" maxlength="600" style="min-height:120px"></textarea>
     <div class="plf">${['Как правильно…','Где найти…','Что делать, если…'].map(x=>`<button data-ph="${x}">${x}</button>`).join('')}</div>
@@ -100,20 +100,20 @@ function mqAsk(mentor){
 }
 // руководитель: выбрать сотрудника и открыть его окно
 function onbPick(){
-  dgxSheet('＋ Кому назначить',async(box,paint,close)=>{
+  uiSheet('＋ Кому назначить',async(box,paint,close)=>{
     await ensurePeople();
-    box.innerHTML=`<div class="muted">Найди сотрудника по имени или фамилии</div>${empSearchHtml(S.dg.people,null)}<div style="min-height:220px"></div>`;
-    empSearchBind(box,S.dg.people,id=>{close(false);onbPerson(id)});
+    box.innerHTML=`<div class="muted">Найди сотрудника по имени или фамилии</div>${empSearchHtml(S.allPeople,null)}<div style="min-height:220px"></div>`;
+    empSearchBind(box,S.allPeople,id=>{close(false);onbPerson(id)});
   },()=>newbieView());
 }
 // окно сотрудника: чек-лист, наставник
 async function onbPerson(uid){
   await ensurePeople();
   const p=pplById(uid),mgr=isManager();if(!p)return;
-  dgxSheet('🌱 '+shortName(p.full_name),async(box,paint,close)=>{
+  uiSheet('🌱 '+shortName(p.full_name),async(box,paint,close)=>{
     const [it,pf]=await Promise.all([sb.from('onb_items').select('*').eq('user_id',uid).order('sort').order('id'),sb.from('profiles').select('mentor_id').eq('id',uid).maybeSingle()]);
     const items=it.data||[],mid=pf.data?.mentor_id||'',done=items.filter(x=>x.done).length;
-    box.innerHTML=`${mgr?`<label>Наставник<select id="op_m"><option value="">— не назначен —</option>${S.dg.people.filter(x=>x.id!==uid).map(x=>`<option value="${x.id}" ${x.id===mid?'selected':''}>${esc(x.full_name)}</option>`).join('')}</select></label>`:`<div class="muted">Наставник: ${esc(mid?nameOf(mid):'не назначен')}</div>`}
+    box.innerHTML=`${mgr?`<label>Наставник<select id="op_m"><option value="">— не назначен —</option>${S.allPeople.filter(x=>x.id!==uid).map(x=>`<option value="${x.id}" ${x.id===mid?'selected':''}>${esc(x.full_name)}</option>`).join('')}</select></label>`:`<div class="muted">Наставник: ${esc(mid?nameOf(mid):'не назначен')}</div>`}
     <b>Чек-лист · ${done} из ${items.length}</b>${items.length?todoBar(done,items.length,1):''}
     ${items.map(x=>`<div class="otr" style="align-items:flex-start"><span style="${x.done?'text-decoration:line-through;color:var(--muted)':''}">${x.done?'✅':'⬜'} ${esc(x.title)}${x.note?`<div class="muted">${esc(x.note)}</div>`:''}</span><button class="x" data-ox="${x.id}" aria-label="Убрать">✕</button></div>`).join('')||'<div class="muted">Чек-листа ещё нет.</div>'}
     <div class="two"><input id="op_t" placeholder="Свой пункт…" style="flex:1"><button class="btn" id="op_a" style="flex:none">＋</button></div>
@@ -154,8 +154,8 @@ async function thanksView(){
 }
 function thanksSend(recipient=null,after=thanksView){
   const f={to:recipient,st:THX_ST[0]};
-  dgxSheet('💛 Сказать спасибо',async(box,paint,close)=>{
-    await ensurePeople();const people=S.dg.people.filter(p=>p.id!==S.me.id);
+  uiSheet('💛 Сказать спасибо',async(box,paint,close)=>{
+    await ensurePeople();const people=S.allPeople.filter(p=>p.id!==S.me.id);
     const selected=people.find(p=>String(p.id)===String(f.to));
     if(recipient&&!selected){toast('Сотрудник недоступен');close(false);return}
     box.innerHTML=`<label>Кому${selected?`<div class="card pad"><b>${esc(selected.full_name)}</b></div>`:empSearchHtml(people,f.to)}</label>

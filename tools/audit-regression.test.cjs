@@ -124,8 +124,77 @@ test('Доступность входа: main-лендмарк, required, пок
   assert.ok(!/>запасной адрес<\/a>/.test(auth), 'остались одинаковые ссылки «запасной адрес»');
 });
 
+test('DreamGile: раздел удалён из навигации, маршрутов, колокольчика и канбана', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  assert.ok(!/data-tab="dg"/.test(html), 'в index.html осталась кнопка Задачи (dg)');
+  assert.ok(!/dgx\.js/.test(html), 'index.html всё ещё подключает dgx.js');
+  assert.ok(!/\bdg\s*:\s*dgView/.test(app), 'в VIEWS остался маршрут dg');
+  assert.ok(!/dg_tasks/.test(app), 'refreshUnread всё ещё запрашивает dg_tasks');
+  assert.ok(!/function dgView|function dgCard|function dgLoad/.test(app), 'в app.js остался канбан DreamGile');
+  assert.ok(!/\bdgxSheet\b/.test(app), 'в app.js осталось старое имя dgxSheet');
+});
+
+test('DreamGile: общие шторки, зоны и кэш сотрудников сохранены без префикса dg', () => {
+  assert.ok(fs.existsSync(path.join(ROOT, 'ui_sheet.js')), 'нет общего модуля ui_sheet.js');
+  const ui = read('ui_sheet.js');
+  const app = read('app.js');
+  const ext1 = read('ext1.js');
+  assert.ok(!/dgxSheet|dgxUrl|dgxMiss|dgxShrink|dgxMount|dgxUpload/.test(ui), 'ui_sheet.js ещё содержит dgx-функции');
+  assert.ok(!/dgxIntake|dgxBoardSettings|dgxRecurring|dg_boards/.test(ui), 'ui_sheet.js ещё содержит настройки доски DreamGile');
+  assert.ok(/function uiSheet/.test(ui) && /function uiUrl/.test(ui), 'в ui_sheet.js нет uiSheet/uiUrl');
+  assert.ok(/const PARK_ZONES=/.test(ui), 'зоны парка не вынесены в PARK_ZONES');
+  assert.ok(/const pname=id=>\(S\.allPeople\|\|\[\]\)/.test(app), 'pname не использует S.allPeople');
+  assert.ok(/S\.allPeople\s*=/.test(ext1) && !/S\.dg\b/.test(ext1), 'ensurePeople не переведён на S.allPeople');
+  assert.ok(/PARK_ZONES/.test(read('attract.js')) && !/DGX_ZONES/.test(read('attract.js')), 'attract.js не использует PARK_ZONES');
+  assert.ok(!/S\.dg\b/.test(read('today.js')) && !/S\.dg\b/.test(read('brief.js')), 'today.js/brief.js ещё ссылаются на S.dg');
+});
+
+test('UX «Сегодня»: карточка рабочего дня показывает реальную зону и время смены', () => {
+  const src = read('today.js');
+  const statusBlock = src.slice(src.indexOf('// статус дня'), src.indexOf("h+='<div id=\"dqbox\">'"));
+  assert.ok(!/Создаём чудеса вместе/.test(statusBlock), 'осталась заглушка «Создаём чудеса вместе»');
+  assert.ok(/mine\.map\(/.test(statusBlock) && /td-shift-meta/.test(statusBlock), 'в карточке статуса не выводятся зона и время смены');
+  assert.ok(/Отметиться на смене/.test(statusBlock), 'кнопка отметки не называется глаголом «Отметиться на смене»');
+  assert.ok(/Повторить/.test(statusBlock), 'при ошибке статуса дня нет кнопки «Повторить»');
+});
+
+test('UX «Ротации»: переключатель вида и расписание идут до сворачиваемой карточки смены и картинки', () => {
+  const src = read('roted.js');
+  const body = src.slice(src.indexOf('if(rot.rain)h+='), src.indexOf('if(rot.legend&&secs.length)'));
+  assert.ok(!/\$\{(?:openDesk|mOpen)\}/.test(body + src.slice(src.indexOf('if(mgr){'), src.indexOf('if(!rot){'))), 'дополнительные панели не должны автоматически раскрывать первый экран');
+  const iModes = body.indexOf('rot-modes');
+  const iMy = body.indexOf('rot-my');
+  const iSched = body.indexOf('rot-schedule');
+  const iImg = body.indexOf('rot-img');
+  assert.ok(iModes >= 0 && iMy > iModes, 'карточка «Твоя смена» должна быть сворачиваемой и стоять после выбора режима');
+  assert.ok(iSched > iMy, 'расписание должно идти сразу после компактных контролов');
+  assert.ok(iImg > iSched, 'большая картинка ротации должна быть после расписания в details.rot-img');
+});
+
+test('Мобильная плотность: SVG шапки ограничен, команды ротаций в одну строку', () => {
+  const css = read('styles.css');
+  assert.ok(/#app>\.top \.brand \.lg \.dwl\{width:64px;height:36px/.test(css), 'SVG логотипа растягивает мобильную шапку');
+  assert.ok(/\.tabs\.rot-teams\{flex-wrap:nowrap;overflow-x:auto/.test(css), 'команды ротаций занимают несколько рядов');
+});
+
+test('UX «Профиль»: вкладки профиля находятся наверху до карточки уровня', () => {
+  const src = read('game.js');
+  const fn = src.slice(src.indexOf('async function gameView(){'), src.indexOf('async function gmPaint(){'));
+  assert.ok(fn.indexOf('gmtabs') > 0 && fn.indexOf('gmtabs') < fn.indexOf('gmHero(me)'), 'вкладки профиля должны рендериться до gmHero');
+});
+
+test('UX «Задания дня» и «Ротация»: вместо «Потяни вниз» есть рабочая кнопка «Повторить»', () => {
+  const gx = read('gacha.js');
+  assert.ok(!/Потяни вниз/.test(gx), 'в gacha.js остался текст «Потяни вниз»');
+  assert.ok(/id="dq_retry"/.test(gx) && /dq_retry/.test(gx), 'нет кнопки повтора загрузки заданий дня');
+  const rt = read('roted.js');
+  const rotCard = rt.slice(rt.indexOf('function todayRotationCard'), rt.indexOf('function myShiftCard'));
+  assert.ok(/Повторить/.test(rotCard), 'в todayRotationCard нет кнопки «Повторить» при ошибке');
+});
+
 test('Дизайн: кнопки удаления не используют тёмно-красный #9b2c2c inline', () => {
-  for (const f of ['app.js', 'dgx.js', 'ext1.js', 'ext2.js', 'ext3.js', 'ext4.js', 'myfiles.js']) {
+  for (const f of ['app.js', 'ui_sheet.js', 'ext1.js', 'ext2.js', 'ext3.js', 'ext4.js', 'myfiles.js']) {
     assert.ok(!/style="color:#9b2c2c/i.test(read(f)), `${f}: остался inline #9b2c2c`);
   }
   assert.ok(/\.btn\.ghost\.danger\{[^}]*var\(--danger-text\)/.test(read('styles.css')), 'нет стиля .btn.ghost.danger');
